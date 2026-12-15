@@ -126,14 +126,14 @@ const SilverChatQuery=(()=>{
  }
  const hitRate=t=>t.rate===null?'Sin decisiones':t.hits+' de '+t.graded+' ('+Math.round(t.rate*100)+'%)';
  const pushes=t=>t.pushes?' · '+t.pushes+' justo en la línea':'';
- async function ask(text,useAi=false,selected=null){
+ async function ask(text,useAi=true,selected=null){
   if(!text.trim()||busy)return;
   if(useAi&&SilverChatQuery.privateText.test(text)){message('silver','Quita los datos personales o del boleto y pregunta solo por un jugador, una estadística y una línea.');return;}
   message('you',text);input.value='';
   let q=selected?.query||SilverChatQuery.natural(text,previous);
   if(q?.unsupportedSample){message('silver','Por ahora puedo comparar los últimos 5 o 10 partidos. ¿Cuál prefieres?');return;}
   if(q?.missingContext){message('silver','Dime primero el jugador y la estadística. Ej.: «Curry al menos 4 triples en los últimos 5».');return;}
-  const hints='Prueba «Pronósticos de hoy», «Curry más de 4,5 triples últimos 10» o «Favoritos de hoy menos de 7,5 asistencias».';
+  const hints='Prueba «Pronósticos de hoy», «Curry más de 4,5 triples últimos 10» o «Favoritos de hoy menos de 7,5 asistencias». Para preguntas más libres, usa «Preguntar con IA».';
   if(!q&&!useAi){message('silver',hints);return;}
   busy=true;const buttons=[...form.querySelectorAll('button[type="submit"]')];buttons.forEach(b=>b.disabled=true);
   const pending=message('silver',useAi?'Interpretando la pregunta…':'Consultando los partidos…');
