@@ -1,0 +1,278 @@
+(()=>{
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=String(text).replace(/\bESPN\b/gi,'').trim();if(cls)e.className=cls;return e};
+const sport={nba:'basketball/nba',mlb:'baseball/mlb',nhl:'hockey/nhl'};
+const sheet=el('dialog',null,'gameSheet');sheet.setAttribute('aria-label','Ficha técnica del partido');document.body.append(sheet);
+sheet.innerHTML='<div class="gameInner"><div class="gameTop"><button id="backGame">Volver</button><strong>SILVER <b>SPORT</b></strong><button id="reloadGame">Actualizar</button></div><div id="gameHead"></div><nav id="gameTabs"></nav><section id="gameContent"></section></div>';
+const $=id=>document.getElementById(id),head=$('gameHead'),tabs=$('gameTabs'),body=$('gameContent');
+let token=0,timer,active=0,load,game,prior,cancelLoad;
+const canPoll=()=>document.visibilityState==='visible'&&navigator.onLine!==false;
+function close(){if(history.state?.ssGame)history.back();else sheet.close()}
+$('backGame').onclick=close;sheet.oncancel=e=>{e.preventDefault();close()};sheet.onclose=()=>{token++;clearTimeout(timer);cancelLoad?.();load=null;document.body.classList.remove('showGame')};
+window.addEventListener('popstate',()=>{if(sheet.open&&!history.state?.ssGame)sheet.close()});
+function show(){if(!sheet.open){history.pushState({...history.state,ssGame:true},'',location.href);sheet.showModal();document.body.classList.add('showGame')}sheet.scrollTop=0;active=0;clearTimeout(timer);token++;cancelLoad?.();load=null;prior=null}
+const translate=t=>({Points:'Puntos',Rebounds:'Rebotes',Assists:'Asistencias',Blocks:'Tapones',Steals:'Robos',Turnovers:'Pérdidas',Hits:'Hits',Goals:'Goles',Runs:'Carreras',Strikeouts:'Ponches',Saves:'Salvadas'})[t]||t;const value=x=>x?.displayValue??x?.value??x??'–',name=x=>x?.team?.shortDisplayName||x?.team?.displayName||x?.team?.abbreviation||'Equipo';
+function table(labels,rows,onCourt,players){
+ if(!rows.length)return;
+ const wrap=el('div',null,'statsWrap'),t=el('table');
+ for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(i&&j===0&&players?.get(r)){
+ const p=players.get(r), button=el('button',v,'ficha-player-link');
+ button.type='button';button.dataset.fichaPlayer=p.id;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Ver últimos partidos de '+v);
+ button.onclick=()=>SilverPlayerHistory.open(p,sheet);cell.replaceChildren(button);
+ }if(i&&j===0&&onCourt?.has(r)){const dot=el('span','En cancha','ticket-on-court');dot.title='En cancha según el último corte';const status=el('div',null,'ficha-court-status');status.append(dot);cell.append(status)}tr.append(cell)});t.append(tr)}
+ wrap.append(t);body.append(wrap)
+}
+function teamRecord(l,t,seed){
+ const id=t.team?.id??t.id;
+ const original=seed.competitions?.[0]?.competitors?.find(x=>id!=null&&String(x.team?.id??x.id)===String(id));
+ for(const source of [t,original,t.team,original?.team]){
+  const list=[source?.record,source?.records].flat().filter(Boolean);
+  const overall=r=>/^(total|overall|regular season|general)$/i.test(r.type||r.name||'')||['total','overall'].includes(r.name);
+  for(const r of list.filter(overall).concat(list.filter(x=>!x.name&&!x.type))){
+   const text=typeof r==='string'?r:r.summary??r.displayValue??'';
+   const match=String(text).trim().match(/^(\d+)\s*[-–]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/);
+   if(match)return match[1]+' G · '+match[2]+' P'+(l==='nhl'&&match[3]?' · '+match[3]+' PE':'');
+  }
+ }
+ return 'Récord pendiente';
+}
+const absenceWords={"COACH'S DECISION":'Decisión del entrenador',REST:'Descanso',ILLNESS:'Enfermedad',INJURY:'Lesión',SUSPENSION:'Suspensión',ANKLE:'Tobillo',KNEE:'Rodilla',HAMSTRING:'Isquiotibiales',ACHILLES:'Tendón de Aquiles',BACK:'Espalda',HIP:'Cadera',CALF:'Pantorrilla',FOOT:'Pie',SHOULDER:'Hombro',WRIST:'Muñeca',HAND:'Mano',CONCUSSION:'Conmoción cerebral',PERSONAL:'Motivos personales'};
+const reasonOf=raw=>absenceWords[String(raw||'').trim().toUpperCase()]||String(raw||'').trim()||'Motivo no indicado';
+const personKey=x=>String(x.athlete?.id||x.athlete?.displayName||'');
+const personName=x=>x.athlete?.displayName||'Jugador';
+const teamKey=x=>String(x.team?.id||x.team?.abbreviation||'');
+function nbaCourtReady(st,box){
+ const clock=String(st?.displayClock||'');
+ if(st?.type?.state!=='in'||st.type.name!=='STATUS_IN_PROGRESS'||!clock||/^0+:0+(?:[.,]0+)?$|^0+[.,]0+$/.test(clock))return false;
+ const teams=box?.players;
+ return teams?.length===2&&teams.every(t=>{
+  const roster=t.statistics?.find(g=>g.athletes?.length)?.athletes;
+  return !!roster&&roster.every(a=>typeof a.active==='boolean')&&roster.filter(a=>a.active===true&&!a.didNotPlay).length===5;
+ });
+}
+
+function nbaAvailability(d,g,final){
+ const out=new Map(), flags=new Map();
+ for(const x of g?.injuries||[]){
+  const key=personKey(x);if(!key)continue;
+  if(String(x.status||'').trim().toLowerCase()!=='out')continue;
+  flags.set(key,x);
+  out.set(key,[personName(x),final?'No jugó · reportado fuera':'Fuera confirmado',reasonOf(x.details?.type)]);
+ }
+ const played=x=>x.didNotPlay===false&&(x.stats||[]).some(v=>v!==''&&v!=null);
+ for(const x of d||[]){
+  const key=personKey(x);if(!key)continue;
+  if(played(x)){out.delete(key);continue;}
+  if(!final||!(x.didNotPlay===true||String(x.stats?.[0]||'').toUpperCase()==='DNP'))continue;
+  const report=flags.get(key);
+  out.set(key,[personName(x),'No jugó',reasonOf(report?.details?.type||x.reason)]);
+ }
+ return out;
+}
+function teamMark(league,t,seed){
+ const id=teamKey(t),club=t.team||{};
+ const original=seed.competitions?.[0]?.competitors?.find(x=>id&&teamKey(x)===id)?.team||{};
+ const code=String(club.abbreviation||original.abbreviation||'').toLowerCase();
+ const fallback=/^[a-z0-9]{2,5}$/.test(code)&&sport[league]?'https://a.espncdn.com/i/teamlogos/'+league+'/500/'+code+'.png':'';
+ const logos=[club.logo,club.logos?.[0]?.href,original.logo,original.logos?.[0]?.href];
+ const given=logos.find(url=>typeof url==='string'&&url.startsWith('https://'));
+ if(!given&&!fallback)return;
+ const img=el('img',null,'ficha-team-logo');img.width=56;img.height=56;img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
+ img.onerror=()=>{if(given&&fallback&&img.src!==fallback){img.src=fallback;}else img.remove();};
+ img.src=given||fallback;
+ return img;
+}
+function headlineResult(l,teams,final,live){
+ if(teams.length!==2||(!final&&!live))return '';
+ const scores=teams.map(t=>{const raw=String(value(t.score)).trim();return /^\d+$/.test(raw)?Number(raw):NaN;});
+ if(!scores.every(Number.isFinite))return '';
+ const diff=Math.abs(scores[0]-scores[1]);
+ const unit=n=>l==='mlb'?(n===1?'carrera':'carreras'):l==='nhl'?(n===1?'gol':'goles'):(n===1?'punto':'puntos');
+ const status=diff?name(teams[scores[0]>scores[1]?0:1])+(final?' ganó por ':' va ganando por ')+diff+' '+unit(diff):final?'Terminó empatado':'Partido empatado';
+ const total=scores[0]+scores[1];
+ return status+' · Total: '+total+' '+unit(total);
+}
+function marketNumber(raw,min,max){
+ const txt=String(raw??'').trim().replace('−','-');
+ if(!/^[+-]?\d+(?:\.\d+)?$/.test(txt))return null;
+ const n=Number(txt);return Number.isFinite(n)&&n>=min&&n<=max?n:null;
+}
+function pregameLines(pickcenter,competitionOdds,l){
+ const bounds=l==='nba'?100:25;
+ for(const data of [pickcenter,competitionOdds]){
+  if(!Array.isArray(data))continue;
+  let best=null,quality=0;
+  for(const item of data){
+   if(!item||typeof item!=='object')continue;
+   const leg=(m,side,key)=>m?.[side]?.close?.[key]??m?.[side]?.open?.[key];
+   const half=raw=>marketNumber(raw,-bounds,bounds);
+   let home=half(leg(item.pointSpread,'home','line')),away=half(leg(item.pointSpread,'away','line'));
+   if(home===null&&away===null)home=half(item.spread);
+   if(home===null&&away!==null)home=-away;
+   if(away===null&&home!==null)away=-home;
+   if(home!==null&&away!==-home){home=null;away=null;}
+   const total=marketNumber(item.overUnder??leg(item.total,'over','line')??leg(item.total,'under','line'),.5,l==='nba'?500:50);
+   const ml=(side,raw)=>{const n=marketNumber(leg(item.moneyline,side,'odds')??raw,-100000,100000);return Number.isInteger(n)&&Math.abs(n)>=100?n:null;};
+   const homeML=ml('home',item.homeTeamOdds?.moneyLine),awayML=ml('away',item.awayTeamOdds?.moneyLine);
+   const provider=String(item.provider?.displayName||item.provider?.name||'').trim().slice(0,55);
+   const score=Number(home!==null)+Number(total!==null)+Number(homeML!==null&&awayML!==null)*.5;
+   if(score>quality){best={home,away,total,homeML,awayML,provider};quality=score;}
+  }
+  if(best)return best;
+ }
+ return null;
+}
+function scoreboardLine(e,l){
+ const c=e.competitions?.[0],state=(e.status??c?.status)?.type;
+ if(state?.state!=='pre'||state.completed||/postpon|cancel|suspend|delay/i.test(state.name||''))return '';
+ const m=pregameLines(null,c?.odds,l);if(!m)return 'Línea no disponible';
+ const fmt=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2}),parts=[];
+ if(m.home!==null){
+   const teams=c.competitors||[],fav=teams.find(t=>t.homeAway===(m.home<0?'home':'away'));
+   if(m.home===0)parts.push('Hándicap 0');
+   else if(fav?.team?.abbreviation)parts.push(fav.team.abbreviation+' −'+fmt.format(Math.abs(m.home)));
+ }
+ if(m.total!==null)parts.push('Total '+fmt.format(m.total));
+ if(!parts.length&&m.homeML!==null&&m.awayML!==null){
+   const fmtML=n=>n>0?'+'+n:String(n).replace('-','−');
+   const home=c.competitors?.find(t=>t.homeAway==='home')?.team?.abbreviation,away=c.competitors?.find(t=>t.homeAway==='away')?.team?.abbreviation;
+   if(home&&away)parts.push(away+' '+fmtML(m.awayML)+' / '+home+' '+fmtML(m.homeML));
+ }
+ return parts.length?[...parts,m.provider||'Casa no indicada'].join(' · '):'Línea no disponible';
+}
+function drawPregame(l,teams,lines,loading){
+ const panel=el('section',null,'ficha-lines'),title=el('h3','Línea previa');panel.append(title);
+ if(!lines||teams.length!==2){panel.append(el('p',loading?'Consultando línea previa…':'Línea no disponible en este momento.','notice'));return panel;}
+ const fmt=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2});
+ const signed=n=>n===null?'–':(n>0?'+':n<0?'−':'')+fmt.format(Math.abs(n));
+ const code=t=>t.team?.abbreviation||name(t);
+ const pairs=(values)=>teams.map(t=>code(t)+' '+signed(t.homeAway==='home'?values.home:values.away)).join(' / ');
+ const grid=el('dl',null,'ficha-lines-grid');
+ const cell=(label,value)=>{const block=el('div');block.append(el('dt',label),el('dd',value));grid.append(block);};
+ if(lines.home!==null)cell('Hándicap',pairs(lines));
+ if(lines.total!==null)cell('Total (Más / Menos)',fmt.format(lines.total)+' '+(l==='nba'?'puntos':l==='mlb'?'carreras':'goles'));
+ if(lines.homeML!==null&&lines.awayML!==null)cell('Ganador (cuota)',pairs({home:lines.homeML,away:lines.awayML}));
+ panel.append(grid,el('p',lines.provider?'Casa: '+lines.provider+' · Puede cambiar antes del inicio.':'Casa no identificada · Puede cambiar antes del inicio.','notice'));
+ return panel;
+}
+function draw(l,d,seed={},note='',eventId=''){
+ const c=d.header?.competitions?.[0]||seed.competitions?.[0]||{},teams=[...(c.competitors||[])].sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home')),st=c.status||seed.status||{},type=st.type||{},final=type.completed||type.state==='post',pre=type.state==='pre',live=type.state==='in',info=d.gameInfo||{},venue=info.venue||c.venue,box=d.boxscore||{},p=Number(st.period),clock=st.displayClock||'';
+ const phase=final?'Final':pre?'Por iniciar':live&&l!=='mlb'&&p?(type.name==='STATUS_HALFTIME'?'Descanso':p>(l==='nba'?4:3)?'Prórroga '+clock:p+(l==='nba'?'.º cuarto ':'.º período ')+clock):type.shortDetail||type.detail||'';
+ head.replaceChildren(el('div',l.toUpperCase()+' · FICHA TÉCNICA'+(d.sim?' · SIMULACIÓN':''),'eyebrow'));
+ const duel=el('div',null,'duel');for(const t of teams){const unit=el('div');const logo=teamMark(l,t,seed);if(logo)unit.append(logo);unit.append(el('strong',t.team?.abbreviation||name(t)),el('small',name(t)));if(!d.sim){const record=el('span',teamRecord(l,t,seed),'teamRecord');record.title='Ganados · Perdidos'+(l==='nhl'?' · Derrotas en tiempo extra':'');unit.append(record)}duel.append(unit)}
+ if(teams.length===2){const mark=el('div');mark.append(el('strong',pre?'VS':teams.map(t=>value(t.score)).join(' – ')),el('small',phase));duel.insertBefore(mark,duel.lastChild);head.append(duel)}
+ const when=c.date||seed.date;
+ head.append(el('p',[when&&!isNaN(Date.parse(when))?new Date(when).toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Santo_Domingo'})+' RD':'',venue?.fullName,venue?.address?.city].filter(Boolean).join(' · '),'notice'));
+ const result=headlineResult(l,teams,final,live);
+ if(result)head.append(el('p',result,'ficha-result'+(final?' ficha-result-final':'')));
+ if(pre&&!d.sim&&!/postpon|cancel|suspend/i.test(type.name||'')&&teams.length===2){
+  const seedOdds=seed.competitions?.[0]?.odds;
+  head.append(drawPregame(l,teams,pregameLines(d.pickcenter,c.odds??seedOdds,l),note.startsWith('Consultando')));
+ }
+ if(note)head.append(el('p',note,'notice'));
+ function render(){
+ body.replaceChildren();[...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
+ const section=(txt,club)=>{const h=el('h3',null,club?'ficha-team-heading':undefined);
+ const logo=club&&teamMark(l,club,seed);if(logo)h.append(logo);h.append(el('span',txt));body.append(h);};
+ if(active===0){
+ const n=Math.max(0,...teams.map(t=>t.linescores?.length||0));
+ if(n){section(l==='mlb'?'Por entrada':l==='nba'?'Por cuarto':'Por período');table(['Equipo',...Array.from({length:n},(_,i)=>i+1),'Total'],teams.map(t=>[t.team?.abbreviation||name(t),...Array.from({length:n},(_,i)=>value(t.linescores?.[i])),value(t.score)]))}
+ const totals=teams.map(t=>Number(value(t.score)));if(!pre&&totals.length===2&&totals.every(Number.isFinite))body.append(el('p','Total '+(totals[0]+totals[1])+' · Diferencia '+Math.abs(totals[0]-totals[1]),'matchClock'));
+ for(const group of d.leaders||[]){const rows=(group.leaders||[]).map(k=>[translate(k.shortDisplayName||k.displayName),k.leaders?.[0]?.athlete?.displayName,k.leaders?.[0]?.displayValue]);if(rows.length){section('Líderes · '+name(group));table(['Categoría','Jugador','Registro'],rows)}}
+ if(info.attendance)body.append(el('p','Asistencia · '+Number(info.attendance).toLocaleString('es-DO')));
+ if(info.officials?.length)body.append(el('p','Oficiales · '+info.officials.map(o=>o.displayName||o.fullName).filter(Boolean).join(', ')));
+ if(l!=='nba')for(const g of d.injuries||[])if(g.injuries?.length){section('Lesiones · '+name(g));g.injuries.forEach(x=>body.append(el('p',[x.athlete?.displayName,x.status,x.details?.type].filter(Boolean).join(' · '))))}
+ }else if(active===1){
+ if(l!=='nba'){
+ for(const t of box.players||[])for(const g of t.statistics||[]){const rows=(g.athletes||[]).map(a=>[(a.starter?'★ ':'')+(a.athlete?.displayName||'Jugador'),...(a.didNotPlay?['No jugó']:a.stats||[])]);if(!rows.length)continue;section([name(t),g.displayName].filter(Boolean).join(' · '),t);if(g.athletes.some(a=>a.starter))body.append(el('small','★ Titular'));if(g.totals?.length)rows.push(['Total',...g.totals]);table(['Jugador',...(g.labels||g.names||g.keys||[])],rows)}
+ }else{
+ const clubs=new Map(), courtReady=nbaCourtReady(st,box)&&!note.startsWith('Sin actualización');
+ for(const t of [...teams,...(d.injuries||[]),...(box.players||[])]){const key=teamKey(t);if(key)clubs.set(key,t)}
+ for(const [key,t] of clubs){
+  const g=box.players?.find(x=>teamKey(x)===key)?.statistics?.find(x=>x.athletes?.length),entries=g?.athletes||[];
+  const injuryGroup=d.injuries?.find(x=>teamKey(x)===key);
+  const absences=nbaAvailability(entries,injuryGroup,final);
+  const metadata=player=>{const id=String(player?.athlete?.id||'');return !d.sim&&/^\d+$/.test(id)?{id,name:personName(player),club:key,clubName:name(t),jersey:String(player.athlete?.jersey??''),position:player.athlete?.position?.abbreviation||'',exclude:final?'':String(eventId||c.id||d.header?.id||'')}:null;};
+  section(name(t),t);
+  const labels=['Jugador',...(g?.labels||g?.names||g?.keys||[]),'Participación'];
+  const band=txt=>body.append(el('h4',txt,'lineup-band'));
+  const row=x=>[personName(x),...Array.from({length:labels.length-2},(_,j)=>x.stats?.[j]),(!final&&(x.didNotPlay||!x.stats?.length))?(live?'Aún no entra':'Por iniciar'):'–'];
+  const activePlayers=entries.filter(x=>!absences.has(personKey(x)));
+  for(const [title,filter] of [['Titulares',x=>x.starter===true],['Suplentes',x=>x.starter===false],['Rol no confirmado',x=>typeof x.starter!=='boolean']]){
+   const group=activePlayers.filter(filter);
+   if(title==='Rol no confirmado'&&!group.length)continue;
+   band(title+(group.length?' · '+group.length:''));
+   if(group.length){
+    const rows=group.map(row);
+    table(labels,rows,new Set(rows.filter((_,i)=>courtReady&&group[i].active===true&&!group[i].didNotPlay)),new Map(rows.map((r,i)=>[r,metadata(group[i])])));
+   }else body.append(el('p','Sin datos confirmados.','notice'));
+  }
+  if(g?.totals?.length)table(labels,[['Total del equipo',...g.totals,'–']]);
+  band('Ausencias');
+  if(absences.size){
+   const refs=new Map([...(injuryGroup?.injuries||[]),...entries].map(x=>[personKey(x),x]));
+   table(['Jugador','Estado','Motivo reportado'],[...absences.values()],null,new Map([...absences].map(([id,r])=>[r,metadata(refs.get(id))])));
+  }
+  else body.append(el('p','Sin ausencias confirmadas en este corte.','notice'));
+ }
+ if(!d.sim&&clubs.size){
+  const ref=el('a','Parte oficial de lesiones de la NBA');
+  ref.href='https://www.nba.com/players/injury-report';ref.target='_blank';ref.rel='noopener noreferrer';
+  body.append(el('p','La alineación y las ausencias reflejan el último corte disponible.','notice'),ref);
+ }
+ }
+
+ }else if(active===2){
+ const list=box.teams||[],stats=new Map();list.forEach((team,i)=>{for(const item of team.statistics||[]){const key=translate(item.label||item.displayName||item.name);if(!key)continue;if(!stats.has(key))stats.set(key,[key,...list.map(()=> '–')]);stats.get(key)[i+1]=value(item)}});table(['Estadística',...list.map(name)],[...stats.values()]);
+ }else{
+ const plays=d.plays?.length?d.plays:d.scoringPlays||[];
+ if(plays.length){section(d.plays?.length?'Jugadas recientes':'Anotaciones');for(const j of [...plays].reverse()){const item=el('article',null,'playRow');item.append(el('strong',[j.period?.displayValue||j.period?.number,j.clock?.displayValue,j.awayScore!=null?j.awayScore+' – '+j.homeScore:''].filter(Boolean).join(' · ')),el('div',j.text||j.type?.text));body.append(item)}}
+ }
+ if(!body.childNodes.length)body.append(el('p','Aún no hay datos disponibles para esta sección.','notice'))
+ }
+ tabs.replaceChildren();['Resumen','Jugadores','Equipos','Jugadas'].forEach((t,i)=>{const b=el('button',t);b.onclick=()=>{active=i;render();sheet.scrollTop=0};tabs.append(b)});render()
+}
+window.SilverScoreLine=scoreboardLine;
+window.ficha=(l,id,seed={})=>{
+ if(!sport[l]||!/^\d+$/.test(String(id)))return;show();$('reloadGame').hidden=false;
+ draw(l,{},seed,'Consultando el partido…',id);
+ let busy=false;
+ function schedule(failed){
+  if(!sheet.open||!canPoll())return;
+  const st=prior?.header?.competitions?.[0]?.status||seed.status;
+  if(st?.type?.state==='post'||st?.type?.completed)return;
+  if(l!=='nba'&&(failed||!['pre','in'].includes(st?.type?.state)))return;
+  const live=!failed&&st?.type?.state==='in'&&st?.type?.name!=='STATUS_HALFTIME';
+  timer=setTimeout(()=>{if(canPoll()&&sheet.open)load?.();},l==='nba'&&live?5000:30000);
+ }
+ load=async()=>{
+  if(busy||!sheet.open||!canPoll())return;
+  busy=true;clearTimeout(timer);const seq=++token;$('reloadGame').disabled=true;
+  const controller=new AbortController();cancelLoad=()=>controller.abort();
+  const deadline=setTimeout(cancelLoad,10000);let failed=false;
+  try{
+   const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+sport[l]+'/summary?event='+id,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error();
+   const d=await r.json();if(seq!==token)return;
+   prior=d;draw(l,d,seed,'Actualizado a las '+new Date().toLocaleTimeString('es-DO',{timeZone:'America/Santo_Domingo'})+' RD',id);
+  }catch{failed=true;if(seq===token)draw(l,prior||{},seed,'Sin actualización. Pulsa Actualizar para reintentar.',id);}
+  finally{clearTimeout(deadline);busy=false;if(seq===token){cancelLoad=null;$('reloadGame').disabled=false;schedule(failed);}}
+ };
+ $('reloadGame').onclick=()=>load?.();load();
+};
+function gameVisibility(){
+ clearTimeout(timer);
+ const type=prior?.header?.competitions?.[0]?.status?.type;
+ if(canPoll()&&sheet.open&&!type?.completed&&type?.state!=='post')load?.();
+}
+document.addEventListener('visibilitychange',gameVisibility);
+window.addEventListener('offline',gameVisibility);
+window.addEventListener('online',gameVisibility);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#ficha-"]');if(!a)return;const [,l,id]=a.hash.split('-');e.preventDefault();e.stopPropagation();window.ficha(l,id)},true);
+window.sampleGame=(idx,k)=>{
+ show();$('reloadGame').hidden=true;
+ const ids=idx?['MIA','ORL']:['PHI','BOS'],scores=idx?[[55,59],[84,80],[105,109]]:[[82,78],[98,96],[112,107]],pts=scores[k],q=idx?[2,3,4][k]:[3,4,4][k],base=idx?[[27,28,29],[30,29,21]]:[[29,25,28],[25,26,27]];
+ const competitors=ids.map((a,i)=>{const first=base[i].slice(0,q-1);return {team:{abbreviation:a},homeAway:i?'home':'away',score:pts[i],linescores:[...first,pts[i]-first.reduce((x,y)=>x+y,0)]}});
+ const status={period:q,displayClock:(idx?['00:00','01:00','00:00']:['02:00','06:00','00:00'])[k],type:{state:k===2?'post':'in',name:idx&&!k?'STATUS_HALFTIME':''}};
+ const players=competitors.map((t,i)=>({team:t.team,statistics:[{labels:['PTS','REB','AST','3PT','BLK'],athletes:(idx?[['Bam Adebayo',16,6,4,2,0],['Tyler Herro',11,2,2,1,0],['Paolo Banchero',7,3,1,0,2],['Franz Wagner',8,5,2,0,0]]:[['Tyrese Maxey',18,5,4,2,0],['Joel Embiid',13,9,3,1,0],['Jayson Tatum',11,3,6,1,0],['Jaylen Brown',12,2,2,3,0]]).map(([n,...v],j)=>{if(idx){if(!j)v.splice(0,3,...[[16,6,4],[18,7,5],[22,7,5]][k]);else v[[0,0,4,1][j]]=[[0,0,0],[11,14,16],[2,2,3],[5,7,8]][j][k]}else v[j]=[[18,21,25],[9,10,11],[6,7,8],[3,4,4]][j][k];return {athlete:{displayName:n},starter:true,stats:v}}).slice(i*2,i*2+2)}]}));
+ draw('nba',{sim:true,header:{competitions:[{competitors,status}]},boxscore:{players,teams:competitors.map((t,i)=>({team:t.team,statistics:['Puntos','Rebotes','Asistencias'].map((label,j)=>({label,displayValue:[pts[i],25+6*k+i,15+4*k+i][j]}))}))},plays:[{period:{number:q},text:'Canasta de dos puntos de '+ids[0],awayScore:pts[0],homeScore:pts[1]}]}, {},'Ejemplo parcial con los jugadores del boleto.')
+};
+})();

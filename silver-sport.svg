@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Silver Sport · doble S</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#1c2a42"/><stop offset="1" stop-color="#0a101b"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#abbcd7"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ff8e83"/><stop offset="1" stop-color="#ff5348"/></linearGradient>
+    <path id="s" d="M187 119C170 104 148 100 128 105C108 110 95 124 95 141C95 162 116 170 141 177L157 182C181 189 197 200 196 221C195 245 173 261 145 264C121 267 99 259 81 244"/>
+  </defs>
+  <rect x="9" y="9" width="382" height="382" rx="88" fill="url(#bg)" stroke="#334866" stroke-width="10"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#s" stroke="url(#silver)" stroke-width="28"/>
+    <g transform="translate(122 25)">
+      <use href="#s" stroke="#101a2b" stroke-width="38"/>
+      <use href="#s" stroke="url(#red)" stroke-width="28"/>
+    </g>
+  </g>
+</svg>
