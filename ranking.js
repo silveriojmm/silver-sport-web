@@ -1,8 +1,8 @@
 (()=>{
 const $=id=>document.getElementById(id),make=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
-const area=make('section',null,'panel rankArea');$('analizador').id='filterPanel';area.id='analizador';$('filterPanel').before(area);
-area.innerHTML='<div class="eyebrow">NBA · ANÁLISIS</div><div class="split"><h2>Los tres primeros por estadística</h2><div class="analysis-links"><a href="#analizador-chat" id="chatJump">Silver IA</a><a href="#filterPanel" id="onePlayer">Análisis individual</a></div></div><div class="rankTools"><label>Partidos<select id="rankGames"><option value="5">Últimos 5</option><option value="10">Últimos 10</option></select></label><button id="rankGo" class="primary">Ver ranking</button></div><p class="notice" id="rankMsg" role="status"></p><div id="rankList"></div><details class="hint"><summary>Cómo se calcula</summary><p>Se cuentan los últimos partidos en los que cada jugador participó, dentro de los 35 días recientes. Solo entran jugadores con la muestra completa. Se ordenan por porcentaje de acierto y luego por aciertos y promedio. Cada estadística tiene su propia línea. «Al menos» incluye el empate; en «Más de» o «Menos de», un valor igual queda nulo y no entra en el porcentaje. Los resultados van del más reciente al más antiguo. Toca al jugador para ver su ficha.</p></details>';
-$('onePlayer').onclick=e=>{e.preventDefault();$('filterPanel').scrollIntoView()};
+const area=make('section',null,'panel rankArea');$('analizador').id='filterPanel';area.id='ranking';$('filterPanel').before(area);
+area.innerHTML='<div class="eyebrow">NBA · ANÁLISIS</div><div class="split"><h2>Líderes por estadística</h2><div class="analysis-links"><a href="#analizador-chat" id="chatJump">Silver IA</a><a href="#filterPanel" id="onePlayer">Análisis individual</a></div></div><div class="rankTools"><label>Partidos<select id="rankGames"><option value="5">Últimos 5</option><option value="10">Últimos 10</option></select></label><button id="rankGo" class="primary">Ver ranking</button></div><p class="notice" id="rankMsg" role="status"></p><div id="rankList"></div><details class="hint"><summary>Cómo se calcula</summary><p>Se cuentan los últimos partidos en los que cada jugador participó, dentro de los 35 días recientes. Solo entran jugadores con la muestra completa. Se ordenan por porcentaje de acierto y luego por aciertos y promedio. Cada estadística tiene su propia línea. «Al menos» incluye el empate; en «Más de» o «Menos de», un valor igual queda nulo y no entra en el porcentaje. Los resultados van del más reciente al más antiguo. Toca al jugador para ver su ficha.</p></details>';
+
 const base='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/',day=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santo_Domingo'}).format(t).replaceAll('-','');
 const msg=$('rankMsg'),list=$('rankList'),memo=new Map();let running=false,count=0,failed=0,sample=[],loaded=0;
 async function get(url){const r=await fetch(base+url,{signal:AbortSignal.timeout(12000),credentials:'omit'});if(!r.ok)throw Error();return r.json()}
@@ -15,7 +15,7 @@ async function box(e){
  const read=key=>{const i=g.labels?.indexOf(key),raw=String(row.stats?.[i]??'').trim();return /^\d+(?:-\d+)?$/.test(raw)?Number(raw.split('-')[0]):null};
  const [p,r,a,three,st,bl,to,fg,ft]=['PTS','REB','AST','3PT','STL','BLK','TO','FG','FT'].map(read);if([p,r,a].includes(null))continue;
  result.push({id:row.athlete.id,name:row.athlete.displayName,club:t.team.id,p,r,a,three,st,bl,to,fg,ft,pra:p+r+a,pr:p+r,pa:p+a,ra:r+a,opp,event:e.id,date:e.date})}}
- if(!result.length)throw Error();memo.set(e.id,result);return result
+ if(!result.length)throw Error();if(memo.size>295)memo.delete(memo.keys().next().value);memo.set(e.id,result);return result
 }
 const categories=[['p',20,'Puntos'],['p',15,'Puntos'],['r',10,'Rebotes'],['a',10,'Asistencias'],['three',3,'Triples anotados'],['st',1,'Robos'],['bl',1,'Tapones'],['to',2,'Pérdidas'],['fg',7,'Tiros de campo anotados'],['ft',3,'Tiros libres anotados'],['pra',30,'Puntos + rebotes + asistencias'],['pr',25,'Puntos + rebotes'],['pa',25,'Puntos + asistencias'],['ra',10,'Rebotes + asistencias']];
 const {format,parse,bind,outcome,tally}=SilverLines;
@@ -83,10 +83,11 @@ function paintCategory(c,{head,status,result},label){
  status.textContent='';
  const ranks=groups.map(a=>({a,used:a.slice(0,n)})).filter(x=>x.used.every(g=>Number.isFinite(g[k])))
  .map(({a,used})=>({a,used,...tally(used.map(x=>x[k]),dir,line)}))
+ .filter(r=>!minHits.value||r.hits>=n-(minHits.value==='almost'?1:0))
  .sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.hits-a.hits||(dir==='under'?a.avg-b.avg:b.avg-a.avg)||a.a[0].name.localeCompare(b.a[0].name));
  const wasOpen=result.querySelector('details')?.open||false;
  result.replaceChildren();
- if(!ranks.length){if(loaded)result.append(make('p','Sin jugadores con la muestra completa.','notice'));return;}
+ if(!ranks.length){if(loaded)result.append(make('p',minHits.value?'Nadie alcanzó esta meta en la muestra.':'Sin jugadores con la muestra completa.','notice'));return;}
  const strip=make('div',null,'leadersStrip'),more=make('details'),all=make('div',null,'allRanks');
  function card(item,i){
   const {a,used,avg}=item,r=a[0],b=make('button',null,'leaderTile');b.type='button';b.onclick=()=>detail(a,k,line,label,dir,n);
@@ -107,13 +108,28 @@ function paint(){
  msg.textContent=(running?'Calculando · ':failed?'Parcial · '+failed+' consultas sin datos · ':'')+count+' partidos revisados · '+groups.length+' jugadores con '+groupSize+' partidos';
  for(const [i,c] of configs.entries())paintCategory(c,cards[i],cards[i].label);
 }
+const minHits=make('select');minHits.setAttribute('aria-label','Aciertos mínimos');
+const totalOrMore=make('label','Aciertos');totalOrMore.append(minHits);$('rankGo').before(totalOrMore);
+function hitOptions(){
+ const n=Number($('rankGames').value),prior=minHits.value;
+ minHits.replaceChildren(new Option('Todos',''),new Option((n-1)+'/'+n+' o más','almost'),new Option(n+'/'+n,'perfect'));
+ minHits.value=prior||'';
+}
+hitOptions();minHits.onchange=()=>{if(!running)paint()};
+const statFilter=make('select');statFilter.setAttribute('aria-label','Filtrar estadística del ranking');
+statFilter.add(new Option('Todas',''));
+for(const [key,label] of new Map(categories.map(([key,,label])=>[key,label])))statFilter.add(new Option(label,key));
+const rankFilter=make('label','Estadística');rankFilter.append(statFilter);$('rankGo').before(rankFilter);
+statFilter.onchange=()=>{for(const [i,c] of configs.entries())cards[i].head.parentNode.hidden=!!statFilter.value&&statFilter.value!==c.k};
 for(const [i,c] of configs.entries())cards[i].head.textContent=cards[i].label+' · '+titleLine(c.dir,c.line);
 async function runRank(n){
- if(running)return;running=true;failed=0;count=0;sample=[];groups=[];for(const card of cards)card.result.replaceChildren();msg.textContent='Buscando partidos finalizados…';$('rankGo').disabled=true;
+ if(running)return;running=true;loaded=0;const needsPage=location.hash==='#ranking';failed=0;count=0;sample=[];groups=[];for(const card of cards)card.result.replaceChildren();msg.textContent='Buscando partidos finalizados…';$('rankGames').disabled=true;$('rankGo').disabled=true;
  try{
  const now=Date.now(),start=now-35*86400000;
  const found=new Map();
  for(let i=0;i<35;i+=5){
+ if(needsPage&&location.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
+ if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
  const days=await Promise.all(Array.from({length:5},(_,j)=>get('scoreboard?dates='+day(now-(i+j)*86400000)+'&limit=100').catch(()=>{failed++;return {}})));
  for(const data of days)for(const e of data.events||[])if(/^\d+$/.test(e.id)&&(e.status?.type?.completed||e.status?.type?.state==='post')&&e.season?.type!==1&&Date.parse(e.date)<=now&&Date.parse(e.date)>=start)found.set(e.id,e);
  msg.textContent=found.size+' partidos finalizados encontrados…';
@@ -123,6 +139,8 @@ async function runRank(n){
  if(!events.length)throw Error('No hay partidos finalizados en la muestra.');
  const played=new Map();
  for(let i=0;i<events.length;i+=5){
+ if(needsPage&&location.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
+ if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
  const group=events.slice(i,i+5);
  const rows=await Promise.all(group.map(e=>box(e).catch(()=>{failed++;return []})));
  rows.forEach((r,j)=>{if(r.length){count++;sample.push(...r);for(const t of group[j].competitions[0].competitors){const id=String(t.team.id);played.set(id,1+(played.get(id)||0))}}});
@@ -131,7 +149,7 @@ async function runRank(n){
  if(NBA_TEAMS.every(t=>(played.get(String(t.id))||0)>=n+3))break;
  }
  running=false;loaded=n;loadedAt=Date.now();paint();
- }catch(e){running=false;msg.textContent=e.message+' Pulsa Ver ranking para reintentar.'}finally{$('rankGo').disabled=false}
+ }catch(e){running=false;msg.textContent=e.message+' Pulsa Ver ranking para reintentar.'}finally{$('rankGames').disabled=false;$('rankGo').disabled=false}
 }
 let rankTask=null,loadedAt=0;
 function rank(n){
@@ -161,7 +179,7 @@ async function favorites(q,n){
 }
 window.SilverRanking={favorites};
 $('rankGo').onclick=rank;
-for(const id of ['rankGames'])$(id).onchange=()=>{if(!running&&loaded<Number($('rankGames').value))rank();else paint()};
-function init(){if(!running&&!loaded&&location.hash==='#analizador')rank()}
-window.addEventListener('hashchange',init);init();
+for(const id of ['rankGames'])$(id).onchange=()=>{hitOptions();if(!running&&loaded<Number($('rankGames').value))rank();else paint()};
+function init(){if(!running&&(!loaded||Date.now()-loadedAt>600000)&&location.hash==='#ranking')rank()}
+window.addEventListener('hashchange',init);init();if(location.hash==='#ranking')area.hidden=false;
 })();

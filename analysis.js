@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const labels={rebotes:'Rebotes',puntos:'Puntos de jugador',asistencias:'Asistencias',triples:'Triples anotados',robos:'Robos',tapones:'Tapones',perdidas:'Pérdidas',total:'Total del partido',margen:'Margen del equipo'};
+const labels={rebotes:'Rebotes',puntos:'Puntos de jugador',asistencias:'Asistencias',triples:'Triples anotados',robos:'Robos',tapones:'Tapones',perdidas:'Pérdidas',pra:'Puntos + rebotes + asistencias',pr:'Puntos + rebotes',pa:'Puntos + asistencias',ra:'Rebotes + asistencias',total:'Total del partido',margen:'Margen del equipo'};
 const dirs={atleast:'Al menos',over:'Más de',under:'Menos de'};
 const key='silver-nba-history-v1', fields=['subject','rival','stat','direction','line','recent','h2h'];
 const number=/^-?\d+(?:[.,]\d+)?$/;
@@ -112,15 +112,23 @@ function draw(){
   drawPortrait(r);label('player',r.subject); label('source',r.source==='ESPN'?'Estadísticas':r.demo?'Ejemplo guardado':'Entrada manual');
   $('sourceDetails').hidden=r.source!=='ESPN';if(r.source==='ESPN'&&/^https:\/\/www\.espn\.com\/nba\//.test(r.sourceUrl||'')){$('sourceLink').href=r.sourceUrl;label('sourceDate',' · Último registrado: '+new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Santo_Domingo'}).format(new Date(r.lastDate)));}
   label('detail',labels[r.stat]+' · '+dirs[r.direction]+' '+fmt(r.line)+(r.rival?' · vs. '+r.rival:''));
-  label('wins',s.hits+'/'+s.n);label('rate',s.rate===null?'—':fmt(s.rate)+' %');label('avg',fmt(s.avg));
+  label('wins',s.n===s.pushes?'—':s.hits+'/'+(s.n-s.pushes));label('rate',s.rate===null?'—':fmt(s.rate)+' %');label('avg',fmt(s.avg));
   label('last',signed(margin(data.at(-1).value,r.direction,r.line)));
   label('summary','Rango: '+fmt(Math.min(...data.map(x=>x.value)))+' a '+fmt(Math.max(...data.map(x=>x.value)))+(s.pushes?' · '+s.pushes+' justo en la línea, no entra en el porcentaje':''));
   label('h2hTitle',r.rival?'Frente a '+r.rival:'Frente al rival');
-  label('headStats',h.n?h.hits+'/'+h.n+' cumplidos':'Sin datos');
+  label('headStats',h.n?(h.n===h.pushes?'Todos nulos':h.hits+'/'+(h.n-h.pushes)+' cumplidos'):'Sin datos');
   graph('recentGraph',data,r,Array.isArray(r.apiRecent)?r.apiRecent.slice(0,count).reverse():[]);graph('headGraph',r.headRows,r,Array.isArray(r.apiHead)?r.apiHead.slice().reverse():[]);
   label('recentText',resultText(data,r));
   label('headText',h.n?resultText(r.headRows,r)+(h.pushes?' · '+h.pushes+' justo en la línea':''):'Añade resultados de enfrentamientos directos para compararlos.');
   feedTable(r);
+  const explain=$('explainLine');
+  explain.hidden=r.source!=='ESPN'||!Array.isArray(r.apiRecent);
+  explain.onclick=()=>{
+   const q=$('chatQuestion');
+   if(q.disabled)return;
+   q.value='Analiza esta línea de '+r.subject+' en '+labels[r.stat]+', '+dirs[r.direction].toLowerCase()+' '+fmt(r.line)+'. Los últimos '+data.length+' resultados, del más reciente al más antiguo, fueron '+data.slice().reverse().map(x=>x.value).join(' · ')+'. La línea tuvo '+$('wins').textContent+' aciertos. Explica la variación y los límites de esta muestra.';
+   $('chatSchedule').checked=false;location.hash='analizador-chat';
+  };
   for(const n of [5,10])$('f'+n).setAttribute('aria-pressed',String(n===count));
 }
 function drawSaved(){
@@ -157,14 +165,52 @@ async function retrieve(q,id){
       if(v===null){status(id,'Escribe una cantidad válida.',true);return;}
       result.line=v;result.direction=$('filterDirection').value;count=Number($('filterCount').value);
     }
+    if(!q.filterKey&&[5,10].includes(q.n)){count=q.n;$('filterCount').value=String(count)}
     load(result);lastFilter=q.filterKey&&active?{key:q.filterKey,result}:null;status(id,'Datos actualizados.'+(result.inferred?' Rival tomado del próximo partido: '+result.rival+'.':!result.rival?' Escribe «vs» y un equipo para ver enfrentamientos.':''));
     $('analysis').scrollIntoView({block:'start'});
-  }catch(err){if(seq===request)status(id,err.name==='TypeError'||err.name==='TimeoutError'?'No se pudo obtener los datos. Prueba otra vez o usa la entrada manual.':err.message,true);}finally{if(btn){btn.disabled=false;btn.textContent='Ver resultados';}}
+  }catch(err){
+   if(seq===request&&err.name==='AmbiguousPlayer'&&err.candidates?.length){
+    status(id,'Elige el jugador para conservar la línea y la muestra.');
+    const choices=el('div','chat-examples');
+    for(const player of err.candidates){
+     const b=el('button','',player.name);b.type='button';
+     b.onclick=()=>retrieve({...q,subject:player.name,playerRef:{id:player.id,displayName:player.name}},id);
+     choices.append(b);
+    }
+    $(id).append(choices);return;
+   }
+   if(seq===request)status(id,err.name==='TypeError'||err.name==='TimeoutError'?'No se pudo obtener los datos. Prueba otra vez o usa la entrada manual.':err.message,true);}finally{if(btn){btn.disabled=false;btn.textContent='Ver resultados';}}
 }
-$('queryForm').addEventListener('submit',e=>{
-  e.preventDefault();const q=quick($('query').value);
-  if(!q){status('queryStatus','Prueba «Towns 11 rebotes vs Miami» o «Filadelfia más de 214,5 total vs Orlando».',true);return;}
-  retrieve(q,'queryStatus');
+let lastQuery;
+$('queryForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const text=$('query').value,typed=SilverChatQuery.natural(text,lastQuery);
+  if(typed?.unsupportedSample){status('queryStatus','Selecciona los últimos 5 o 10 partidos.',true);return}
+  const q=typed?.stat||typed?.agenda?typed:quick(text);
+  if(!q){status('queryStatus','Prueba «Towns 11 rebotes vs Miami» o «Favoritos de hoy más de 29,5 PRA últimos 5».',true);return;}
+  lastQuery=q;
+  if(q.agenda||q.favorite){
+   const seq=++request;
+   status('queryStatus','Consultando estadísticas…');
+   try{
+    const games=q.day?await NBAFeed.chatSlate(q.day):[];
+    if(seq!==request)return;
+    if(q.day&&!games.length){status('queryStatus','No hay más juegos NBA por empezar para esa fecha.');return}
+    if(q.agenda){
+     const hour=new Intl.DateTimeFormat('es-DO',{timeZone:'America/Santo_Domingo',hour:'numeric',minute:'2-digit'});
+     status('queryStatus',games.map(g=>(g.shortName||g.name)+' · '+hour.format(new Date(g.date))+' RD').join('\n'));return;
+    }
+    const clubs=q.day?[...new Set(games.flatMap(g=>g.competitions[0].competitors.map(t=>String(t.team.id))))]:null;
+    const result=await window.SilverRanking.favorites({...q,clubs},q.n);
+    if(seq!==request)return;
+    if(!result)throw Error();
+    const rows=result.list.map(x=>x.name+' ('+(x.club||'NBA')+') · '+x.hits+'/'+x.graded+' · Prom. '+fmt(x.avg)+(x.pushes?' · '+x.pushes+' nulas':''));
+    status('queryStatus',labels[q.stat]+' · '+dirs[q.direction]+' '+fmt(q.line)+' · últimos '+q.n+'\n'+(rows.join('\n')||'Sin jugadores que cumplan el criterio.')+(result.partial?'\nMuestra parcial.':'')+'\nEl historial no garantiza resultados ni confirma la alineación.');
+   }catch{if(seq===request)status('queryStatus','No se pudieron obtener los resultados. Inténtalo más tarde.',true)}
+   return;
+  }
+  const id=({'Stephen Curry':'3975','LeBron James':'1966','Luka Dončić':'3945274'})[q.subject];
+  retrieve(id?{...q,playerRef:{displayName:q.subject,id}}:q,'queryStatus');
 });
 $('fetchStats').onclick=()=>{
  const subject=$('subject').value.trim(), raw=$('line').value.trim();

@@ -1,16 +1,15 @@
 (()=>{
 const $=id=>document.getElementById(id),make=(tag,str,cls)=>{const e=document.createElement(tag);if(str)e.textContent=str;if(cls)e.className=cls;return e};
 function fold(p,label){const d=make('details',null,'hint');p.before(d);d.append(make('summary',label),p)}
-const tips=[...document.querySelectorAll('#mi-boleto>p:not([id])')];fold(tips[0],'Cómo usar Mi boleto');tips[0].parentElement.append(tips[1],tips[2],tips[3]);
+const tips=[...document.querySelectorAll('#mi-boleto>p:not([id]),#ticketSetup>p.notice')];fold(tips[0],'Cómo usar Mi boleto');tips[0].parentElement.append(...tips.slice(1));
 document.querySelectorAll('.filterheader .sub,.hero-copy>.sub,#intro .sub,#apiGames .notice').forEach(p=>fold(p,'Cómo funciona'));
 const quick=make('nav');quick.id='quick';quick.innerHTML='<a href="#explorar">Explorar</a><a href="#historial">Historial NBA</a><a href="#avisos">Avisos</a>'; $('primaryTicket').after(quick);
 const dock=make('nav',null,'dock');dock.innerHTML='<a href="#marcadores">Marcadores</a><a class="special" href="#mi-boleto">Mi boleto</a><a href="#analizador">Análisis</a>';document.body.append(dock);
-function sync(){dock.children[1].href=$('navTicket').href;dock.children[2].href=$('navAnalyze').href}
-sync();document.addEventListener('silver-league',sync);
-document.addEventListener('click',e=>{const a=e.target.closest('a[href*="#"]');if(!a)return;const t=$(a.hash.slice(1));if(t?.tagName==='DETAILS')t.open=true;if(t)requestAnimationFrame(()=>t.scrollIntoView({block:'start'}))});
-const panel=make('section',null,'panel');panel.id='explorar';panel.innerHTML='<div class="eyebrow">SILVER SPORT · NBA</div><h2>Explorar la NBA</h2><div id="extra"></div><div id="extraBody" aria-live="polite"></div>'; $('marcadores').after(panel);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||a.hash!==location.hash)return;
+ if(['#avisos','#historial','#explorar'].includes(a.hash)){const t=$(a.hash.slice(1));if(t?.tagName==='DETAILS')t.open=true;t?.scrollIntoView()}else window.scrollTo({top:0})});
+const panel=make('section',null,'panel');panel.id='explorar';panel.innerHTML='<div class="eyebrow">SILVER SPORT · NBA</div><h2>Explorar la NBA</h2><div id="extra"></div><div id="extraBody" aria-live="polite"></div>'; $('quick').after(panel);
 const out=$('extraBody'),base='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
-let fav=[];try{fav=JSON.parse(localStorage.getItem('ss-fav')||'[]')}catch{}
+let fav=[];function read(){try{const v=JSON.parse(localStorage.getItem('ss-fav')||'[]');fav=Array.isArray(v)?v.map(String):[]}catch{fav=[]}}read();
 const favRank=t=>Number(fav.includes(String(t.id)));
 const row=(a,b)=>{const r=make('div',null,'extraRow');r.append(make('strong',a),typeof b==='string'?make('span',b):b);out.append(r)};
 const link=(url,str)=>{const a=make('a',str);a.href=url;a.target='_blank';a.rel='noopener';return a};
@@ -33,10 +32,11 @@ async function show(i){
  if(i===3)for(const x of data.articles||[]){const url=x.links?.web?.href;if(/^https:\/\//.test(url))row(x.headline,link(url,'Leer noticia'))}
  if(i===4)for(const c of data.children||[]){out.append(make('h3',c.name));for(const e of c.standings?.entries||[]){const stat=k=>e.stats.find(v=>v.name===k)?.displayValue||'–';row(e.team.displayName,stat('wins')+' G · '+stat('losses')+' P')}}
  if(!out.childNodes.length)out.textContent='Sin datos confirmados por ahora. ';
- }catch{if(n!==seq)return;out.textContent='No se pudo obtener los datos. '}
+ }catch{if(n!==seq)return;out.textContent='No se pudieron obtener los datos. '}
  out.append(link('https://www.espn.com/nba/'+['','injuries','scoreboard','','standings'][i],'Más información'))
 }
 pages.forEach((p,i)=>{const b=make('button',p);b.onclick=()=>show(i);$('extra').append(b)});show(0);
+document.addEventListener('favorites',()=>{read();if($('extra').firstElementChild.getAttribute('aria-pressed')==='true')show(0)});
 const hist=make('details',null,'panel');hist.id='historial';hist.append(make('summary','Historial de boletos NBA'));quick.after(hist);
 hist.ontoggle=()=>{if(!hist.open)return;hist.replaceChildren(hist.firstChild);const cards=[...$('ticketResults').children];for(const c of cards){const b=make('button',c.querySelector('h3').textContent+' · '+c.querySelector('.notice').textContent);b.onclick=()=>c.scrollIntoView();hist.append(b,make('p',c.querySelector('.ticket-tally')?.textContent||'Sin selecciones'))}};
 })();

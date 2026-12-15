@@ -395,7 +395,7 @@ function removeTicket(ticket){
 }
 function render(){
  $('ticketRefresh').hidden=!state.legs.length;
- const host=$('ticketResults');host.replaceChildren();
+ const host=$('ticketResults');$('mi-boleto').classList.toggle('empty-ticket',shelf.tickets.length===1&&!shelf.tickets[0].legs.length);host.replaceChildren();
  for(const ticket of [...shelf.tickets].sort((a,b)=>Number(b===state)-Number(a===state))){
   const run=rt(ticket.id),dataRows=run.rows,isActive=run.active,dest=el('section',undefined,'ticket-stack-card');
   dest.dataset.ticketId=ticket.id;

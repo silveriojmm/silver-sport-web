@@ -327,10 +327,10 @@ async function readImage(l){
   set('slTicketStatus','Leyendo las capturas en este navegador…');
   try{
     if(!window.Tesseract){
-      ocr??=new Promise((ok,no)=>{const sc=el('script');sc.src='/silver-sport-web/tesseract.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc);}).catch(e=>{ocr=null;throw e;});
+      ocr??=new Promise((ok,no)=>{const sc=el('script');sc.src='./tesseract.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc);}).catch(e=>{ocr=null;throw e;});
       await ocr;
     }
-    const baseUrl=new URL('/silver-sport-web/',location.href).href;
+    const baseUrl=new URL('./',location.href).href;
     const board=get(l,'scoreboard?dates='+date.replaceAll('-','')).catch(()=>null);
     worker=await window.Tesseract.createWorker('eng',1,{workerPath:baseUrl+'worker.min.js',corePath:baseUrl,langPath:baseUrl,workerBlobURL:false,logger:m=>{if(still()&&m.status==='recognizing text')set('slTicketStatus','Leyendo captura… '+Math.round((m.progress??0)*100)+' %');}});
     const texts=[];for(const f of files)texts.push((await worker.recognize(f)).data?.text||'');

@@ -126,31 +126,29 @@ const SilverChatQuery=(()=>{
  }
  const hitRate=t=>t.rate===null?'Sin decisiones':t.hits+' de '+t.graded+' ('+Math.round(t.rate*100)+'%)';
  const pushes=t=>t.pushes?' · '+t.pushes+' justo en la línea':'';
- async function ask(text,useAi=true,selected=null){
+ async function ask(text,selected=null){
   if(!text.trim()||busy)return;
-  if(useAi&&SilverChatQuery.privateText.test(text)){message('silver','Quita los datos personales o del boleto y pregunta solo por un jugador, una estadística y una línea.');return;}
+  if(!selected&&SilverChatQuery.privateText.test(text)){message('silver','Quita los datos personales o del boleto y pregunta solo por un jugador, una estadística y una línea.');return;}
   message('you',text);input.value='';
-  let q=selected?.query||SilverChatQuery.natural(text,previous);
-  if(q?.unsupportedSample){message('silver','Por ahora puedo comparar los últimos 5 o 10 partidos. ¿Cuál prefieres?');return;}
-  if(q?.missingContext){message('silver','Dime primero el jugador y la estadística. Ej.: «Curry al menos 4 triples en los últimos 5».');return;}
-  const hints='Prueba «Pronósticos de hoy», «Curry más de 4,5 triples últimos 10» o «Favoritos de hoy menos de 7,5 asistencias». Para preguntas más libres, usa «Preguntar con IA».';
-  if(!q&&!useAi){message('silver',hints);return;}
+  let q=selected?.query||null;
+  const hints='Prueba «Pronóstico de mañana», «Curry más de 4,5 triples en los últimos 10» o «Scottie Barnes menos de 29,5 PRA».';
+  if(!selected&&SilverChatQuery.sample(text)===false){message('silver','Elige una muestra de 5 o 10 partidos.');return;}
   busy=true;const buttons=[...form.querySelectorAll('button[type="submit"]')];buttons.forEach(b=>b.disabled=true);
-  const pending=message('silver',useAi?'Interpretando la pregunta…':'Consultando los partidos…');
-  let fallback=selected?.note||'';
+  const pending=message('silver',selected?'Consultando estadísticas NBA…':'Preguntando a GPT‑OSS…');
+  let fallback='Interpretado por GPT‑OSS de OpenAI · Datos NBA.\n';
   try{
-   if(useAi){
-    try{
+   if(!selected){
+    try {
      const response=await fetch('https://silver-sport-chat.silveriojmsilverio.workers.dev/v2/interpret',{method:'POST',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(17000),headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text,context:previous})});
-     if(!response.ok){fallback=response.status===429?'Llegaste al límite de IA por ahora. ': 'La IA no está disponible ahora. ';throw Error();}
+     if(!response.ok){
+      pending.textContent=response.status===429?'GPT‑OSS alcanzó el límite temporal. Espera un momento y vuelve a enviar tu pregunta.':'GPT‑OSS no está disponible ahora. Intenta de nuevo.';
+      return;
+     }
      const result=await response.json();
-     const intent=result.model==='gpt-oss-20b'?SilverChatQuery.reconcile(q,result.intent,text):null;
-     if(intent){q=intent;fallback='Interpretado por GPT‑OSS · Datos NBA.\n';}
-     else fallback='La IA no pudo confirmar esta pregunta. ';
-    }catch{fallback=fallback||'La IA no está disponible ahora. ';}
-    if(!q){pending.textContent=fallback+hints;return;}
-    if(fallback&&!fallback.endsWith('\n'))fallback+='Usé el chat de estadísticas.\n';
-    pending.textContent='Consultando los partidos…';
+     q=result.model==='gpt-oss-20b'?SilverChatQuery.reconcile(null,result.intent,text):null;
+    }catch(e){pending.textContent=e?.name==='TimeoutError'?'GPT‑OSS tardó demasiado en responder. Intenta de nuevo.':'No pude conectar con GPT‑OSS. Intenta de nuevo.';return;}
+    if(!q){pending.textContent='GPT‑OSS no pudo interpretar esta consulta. '+hints;return;}
+    pending.textContent='Consultando estadísticas NBA…';
    }
    if(q.agenda){
     previous=q;
@@ -195,7 +193,7 @@ const SilverChatQuery=(()=>{
     const choices=document.createElement('span');choices.className='chat-examples';choices.style.marginTop='.45rem';
     for(const candidate of e.candidates){
      const button=document.createElement('button');button.type='button';button.textContent=candidate.name;
-     button.addEventListener('click',()=>{if(busy)return;choices.remove();ask(candidate.name,false,{query:{...q,subject:candidate.name},id:candidate.id,note:fallback});});
+     button.addEventListener('click',()=>{if(busy)return;choices.remove();ask(candidate.name,{query:{...q,subject:candidate.name},id:candidate.id,note:fallback});});
      choices.append(button);
     }
     pending.append(choices);
@@ -204,7 +202,7 @@ const SilverChatQuery=(()=>{
   finally{busy=false;buttons.forEach(b=>b.disabled=false);log.scrollTop=log.scrollHeight;}
  }
  for(const b of panel.querySelectorAll('[data-chat-prompt]'))b.addEventListener('click',()=>ask(b.dataset.chatPrompt));
- form.addEventListener('submit',e=>{e.preventDefault();ask(input.value,e.submitter?.id!=='chatAskLocal');});
+ form.addEventListener('submit',e=>{e.preventDefault();ask(input.value);});
  document.getElementById('chatJump')?.addEventListener('click',()=>{panel.open=true;});
  const openChat=()=>{if(location.hash==='#analizador-chat')panel.open=true;};
  window.addEventListener('hashchange',openChat);openChat();

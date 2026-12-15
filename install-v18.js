@@ -20,7 +20,7 @@
  if(isStandalone())remember();
  window.addEventListener('storage',e=>{if(e.key===installedKey&&e.newValue==='yes'){installed=true;update()}if(e.key===key&&e.newValue==='yes'){dismissed=true;update()}});
  navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,location.href).origin===location.origin))remember()}).catch(()=>{});
- function update(){button.hidden=installed||isStandalone();if(welcome)welcome.hidden=button.hidden||dismissed;}
+ function update(){button.hidden=installed||isStandalone();if(welcome)welcome.hidden=true;}
  function say(message){
   if(welcome&&!welcome.hidden&&guide){guide.textContent=message;}
   help.replaceChildren(document.createTextNode(message));help.hidden=false;

@@ -94,7 +94,7 @@ async function fetchStats(q){
   if(!p){const results=await get(web+'/apis/search/v2?query='+encodeURIComponent(q.subject)+'&limit=15');p=identifyPlayer(results,q.subject);}
   const direct=String(p.id??'');const id=/^\d+$/.test(direct)?direct:String(p.uid?.match(/a:(\d+)$/)?.[1]||'');if(!/^\d+$/.test(id))throw Error('No pude identificar al jugador.');
   playerId=id;subject=p.displayName;link='https://www.espn.com/nba/player/gamelog/_/id/'+id;
-  t=q.teamRef||team(p.subtitle);getRows=async yr=>playerRows(await get(web+'/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+yr),q.stat);
+  t=q.teamRef||team(p.subtitle);getRows=async yr=>playerRows(await get(web+'/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+yr),q.stat,{finished:true});
   if(!rival&&t)rivalRequest=schedule(t,y).then(d=>nextOpponent(d,t)).catch(()=>null);
   rows=await getRows(y);
  }
