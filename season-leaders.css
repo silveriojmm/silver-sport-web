@@ -1,0 +1,14 @@
+.season-leaders{margin:1rem 0;background:#162337;border:1px solid #30465f;border-radius:11px;color:#f2f5fb}
+.season-leaders summary{padding:.85rem 1rem;font-weight:750;cursor:pointer}
+.season-leaders summary span{margin-left:.4rem;font-size:.8rem;color:#b3c4d8;font-weight:550}
+.season-leaders-body{padding:0 1rem .8rem}
+.season-leaders-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem}
+.season-leaders-toolbar label{display:grid;gap:.15rem;font-size:.87rem;font-weight:620}
+.season-leaders-toolbar :is(select,button){min-height:42px}
+.season-leaders table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.season-leaders :is(th,td){padding:.48rem .35rem;border-bottom:1px solid #30465f;text-align:left;white-space:normal}
+.season-leaders :is(th,td):last-child{text-align:right;white-space:nowrap}
+.season-leaders caption{text-align:left;font-size:.86rem;color:#b3c4d8;padding:.3rem 0}
+.season-leaders tbody tr:first-child td:last-child{color:#a7ede9;font-weight:750}
+.season-leaders [hidden]{display:none!important}
+.season-leaders a{color:#a7ede9}
