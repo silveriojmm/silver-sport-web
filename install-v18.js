@@ -45,7 +45,14 @@
   catch{if(dialog.open)guide.textContent=guidance();}
   finally{if(dialog.open){go.textContent='Ver cómo instalar';copy.hidden=false;}status();}
  }
- close.addEventListener('click',()=>dialog.close());
+ function rememberDismissal(){seen=true;set(seenKey);}
+ dialog.addEventListener('close',rememberDismissal);
+ dialog.addEventListener('cancel',rememberDismissal);
+ for(const form of dialog.querySelectorAll('form[method=dialog]'))form.addEventListener('submit',event=>{
+  event.preventDefault();rememberDismissal();
+  if(dialog.open)dialog.close('dismiss');
+  if(!button.hidden)button.focus({preventScroll:true});
+ });
  button.addEventListener('click',()=>{if(deferred&&!installed)void offerInstall();else openOffer();});
  go.addEventListener('click',offerInstall);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(root.href);copy.textContent='Enlace copiado';}catch{guide.textContent=root.href;}});
