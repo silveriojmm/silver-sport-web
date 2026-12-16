@@ -16,10 +16,11 @@
  function view(){
   const h=location.hash.slice(1)||'pronostico',l=$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba',nba=l==='nba';
   const ticket=h.endsWith('-boleto')||['historial','avisos'].includes(h);
-  const extra=['lidom','noticias'].includes(h);
-  $('lidom').hidden=h!=='lidom';$('noticias').hidden=h!=='noticias';
+  const news=h==='noticias'||/^noticias-(nba|mlb|nhl)$/.test(h);
+  const extra=h==='lidom'||news;
+  $('lidom').hidden=h!=='lidom';$('noticias').hidden=!news;
   const home=h==='inicio',score=home||['marcadores','nba','mlb','nhl'].includes(h);
-  $('news-cover').hidden=!home||!$('news-cover-title').textContent;
+  if(!home&&!['nba','mlb','nhl','lidom'].includes(h))$('news-cover').hidden=true;
   const forecast=['pronostico','analizador'].includes(h);
   const ai=h==='analizador-chat'||h.endsWith('-analisis');
   const rank=h==='ranking',individual=['filterPanel','edit','analysis','filters','individual'].includes(h)||h.endsWith('-individual');
@@ -44,7 +45,7 @@
   $('historial').hidden=!(ticket&&nba);$('avisos').hidden=!(home||ticket);$('quick').hidden=!(home||ticket);
   for(const a of $('quick').querySelectorAll('a'))a.hidden=a.hash==='#explorar'?ticket:a.hash==='#historial'&&!nba;
   for(const a of pick.children)a.setAttribute('aria-current',a.hash===$('navTicket').hash?'page':'false');
-  for(const a of document.querySelectorAll('[data-league]')){a.setAttribute('aria-current',a.dataset.league===l?'page':'false');a.href='#'+a.dataset.league+(analysis?(individual?'-individual':'-analisis'):'')}
+  for(const a of document.querySelectorAll('[data-league]')){a.setAttribute('aria-current',a.dataset.league===l?'page':'false');a.href='#'+a.dataset.league}
   leagues.hidden=ticket;
   for(const a of leagues.querySelectorAll('.extra-nav')){if(a.hash==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   const dockLinks=[...nav.children];dockLinks[2].href=$('navTicket').href;dockLinks[3].href=$('navAnalyze').href;
