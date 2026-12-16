@@ -12,3 +12,16 @@
 .season-leaders tbody tr:first-child td:last-child{color:#a7ede9;font-weight:750}
 .season-leaders [hidden]{display:none!important}
 .season-leaders a{color:#a7ede9}
+.leader-actions,.season-leaders-heading{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+.leader-actions{margin:1rem 0 .45rem}
+.season-leaders-heading{justify-content:space-between;padding:.85rem 1rem}
+.season-leaders-heading h2{font-size:1.1rem;margin:0;scroll-margin-top:5rem}
+#lidom-position-title,.leader-launch{scroll-margin-top:5rem}
+.leader-launch{white-space:nowrap}
+.leader-player{display:inline-flex;align-items:center;gap:.45rem}
+.leader-avatar{display:grid;place-items:center;flex:0 0 35px;overflow:hidden;width:35px;height:35px;background:#304760;border-radius:50%;font-size:.72rem;font-weight:700;color:#e0f4ff}
+.leader-avatar img{width:100%;height:100%;object-fit:cover}
+.score-source{flex-wrap:wrap;gap:.35rem}
+
+.leader-avatar{position:relative}
+.leader-avatar .leader-photo-loading{position:absolute;inset:0;opacity:0}
