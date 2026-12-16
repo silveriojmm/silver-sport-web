@@ -16,7 +16,7 @@
  function view(){
   const h=location.hash.slice(1)||'pronostico',l=$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba',nba=l==='nba';
   const ticket=h.endsWith('-boleto')||['historial','avisos'].includes(h);
-  const news=h==='noticias'||/^noticias-(nba|mlb|nhl)$/.test(h);
+  const news=h==='noticias'||/^noticias-(nba|mlb|nhl|lidom)$/.test(h);
   const extra=h==='lidom'||news;
   $('lidom').hidden=h!=='lidom';$('noticias').hidden=!news;
   const home=h==='inicio',score=home||['marcadores','nba','mlb','nhl'].includes(h);

@@ -166,7 +166,7 @@
     const title=(a.getAttribute('title')||article?.querySelector('h2,h3')?.textContent||'').trim().slice(0,190);
     if(!url||!pic||!title||used.has(url))continue;used.add(url);
     found.push({title,url,photo:pic,time:Date.parse(article?.querySelector('time[datetime]')?.getAttribute('datetime')||''),league:l,rumor:false,credit:'LIDOM'});
-    if(found.length>=8)break;
+    if(found.length>=20)break;
    }
    if(!found.length)throw Error('No hay una noticia con foto');
    newsCache.set(l,{entries:found,at:Date.now()});return found;
@@ -200,9 +200,9 @@
     by('news-cover-label').textContent=l.toUpperCase()+(item.rumor?' · REPORTE':' · NOTICIA DESTACADA');
     source.textContent=Number.isFinite(item.time)?newsFmt.format(item.time)+' RD':l==='lidom'?'Noticia oficial de LIDOM':'';
     const more=by('news-cover-more');
-    more.href=l==='lidom'?'https://lidom.com/seccion/lidom.html':'#noticias-'+l;
+    more.href='#noticias-'+l;
     more.textContent=l==='lidom'?'Ver noticias de LIDOM':'Ver noticias de '+l.toUpperCase();
-    if(l==='lidom'){more.target='_blank';more.rel='noopener noreferrer';}else{more.removeAttribute('target');more.removeAttribute('rel');}
+    more.removeAttribute('target');more.removeAttribute('rel');
     photoBox.hidden=false;box.hidden=false;
    },{once:true});
    image.addEventListener('error',()=>display(index+1),{once:true});image.src=item.photo;
@@ -210,14 +210,15 @@
   display(0);
  }
  async function loadNews(force=false){
-  const selection=league.value,keys=selection==='all'?Object.keys(trails):trails[selection]?[selection]:[];
+  const selection=league.value,keys=selection==='all'?[...Object.keys(trails),'lidom']:(selection==='lidom'||trails[selection])?[selection]:[];
+  by('news-heading').textContent=selection==='lidom'?'Noticias de LIDOM':'Noticias';
   if(!keys.length)return;
   const seq=++newsSeq,cached=keys.flatMap(l=>newsCache.get(l)?.entries||[]);
   renderNews(cached,'Actualizando titulares…');
   const rows=await Promise.all(keys.map(async l=>{
    const prior=newsCache.get(l);
    if(!force&&prior&&Date.now()-prior.at<180000)return {entries:prior.entries,failed:false};
-   try{return {entries:await fetchNews(l),failed:false}}catch{return {entries:prior?.entries||[],failed:true}}
+   try{return {entries:await (l==='lidom'?lidNews():fetchNews(l)),failed:false}}catch{return {entries:prior?.entries||(l==='lidom'&&Date.now()-lidSeed.time<7*86400000?[lidSeed]:[]),failed:true}}
   }));
   if(seq!==newsSeq)return;
   const entries=rows.flatMap(x=>x.entries),failed=rows.filter(x=>x.failed).length;
@@ -235,7 +236,7 @@
  by('news-refresh').onclick=()=>loadNews(true);
  const route=()=>{
   if(active('lidom'))loadLidom();
-  const selected=location.hash.match(/^#noticias-(nba|mlb|nhl)$/)?.[1];
+  const selected=location.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();
   cover();
