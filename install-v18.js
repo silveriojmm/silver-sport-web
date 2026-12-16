@@ -1,6 +1,6 @@
 'use strict';
 (() => {
- const button=document.getElementById('pwaInstall'), dialog=document.getElementById('installWelcome');
+ const button=document.getElementById('pwaInstall'), dialog=document.getElementById('pwaInstallOverlay');
  const close=document.getElementById('installWelcomeClose'),go=document.getElementById('installWelcomeGo');
  const guide=document.getElementById('installWelcomeGuide'),copy=document.getElementById('installCopyLink');
  if(!button||!dialog||!close||!go||!guide||!copy)return;
