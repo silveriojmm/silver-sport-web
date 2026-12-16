@@ -5,12 +5,18 @@
  const guide=document.getElementById('installWelcomeGuide'),copy=document.getElementById('installCopyLink');
  if(!button||!dialog||!close||!go||!guide||!copy)return;
  const root=new URL('.',document.currentScript.src);
+ const skip=new URL(location.href);
+ const skipInstall=skip.searchParams.get('instalar')==='no';
+ skip.searchParams.set('instalar','no');
+ const later=document.getElementById('installLater');
+ close.href=skip.href;if(later)later.href=skip.href;
+ document.body.append(dialog);
  const standalone=window.matchMedia('(display-mode: standalone)');
  const isStandalone=()=>standalone.matches||navigator.standalone===true;
  const seenKey='silver-install-offer-dismissed',installedKey='silver-installed-v2';
  const get=key=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
  const set=key=>{try{localStorage.setItem(key,'yes')}catch{}};
- let seen=get(seenKey),installed=get(installedKey),deferred=null;
+ let seen=skipInstall||get(seenKey),installed=get(installedKey),deferred=null;
  const ua=navigator.userAgent;
  const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp)/i.test(ua);
  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -21,44 +27,60 @@
   if(/Android/i.test(ua))return 'En el menú del navegador, toca «Instalar aplicación» o «Añadir a la pantalla de inicio».';
   return 'En el menú del navegador o en la barra de direcciones, busca «Instalar Silver Sport».';
  }
+ let restoreFocus=null;
+ const opened=()=>!dialog.hidden;
+ function hideOffer(focus=true){dialog.hidden=true;if(focus)(restoreFocus?.isConnected?restoreFocus:button).focus({preventScroll:true});}
  function status(){
   button.hidden=isStandalone();
   const label=button.querySelector('span');
   label.textContent=installed&&!deferred?'App instalada':'Instalar app';
   button.setAttribute('aria-label',installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
-  if(dialog.open&&(installed||isStandalone()))dialog.close();
+  if(opened()&&(installed||isStandalone()))hideOffer(false);
  }
  function remember(){installed=true;deferred=null;set(installedKey);status();}
  function openOffer(){
-  if(isStandalone()||dialog.open)return;
+  if(isStandalone()||opened())return;
   guide.textContent=installed&&!deferred?'Silver Sport ya está instalada. Puedes abrirla desde el icono de tu dispositivo.':(deferred?'Abre Silver Sport desde el icono de tu dispositivo.':guidance());
   go.hidden=installed&&!deferred;
   go.textContent=deferred?'Instalar aplicación':'Ver cómo instalar';
   copy.hidden=!!deferred||installed;
-  dialog.showModal();
+  restoreFocus=document.activeElement;dialog.hidden=false;close.focus({preventScroll:true});
   seen=true;set(seenKey);
  }
  async function offerInstall(){
-  if(!deferred){if(!dialog.open)openOffer();else guide.textContent=guidance();return;}
+  if(!deferred){if(!opened())openOffer();else guide.textContent=guidance();return;}
   const req=deferred;deferred=null;
-  try{await req.prompt();const choice=await req.userChoice;if(choice?.outcome==='accepted'&&dialog.open)guide.textContent='Confirma la instalación en tu dispositivo.';else if(dialog.open)guide.textContent=guidance();}
-  catch{if(dialog.open)guide.textContent=guidance();}
-  finally{if(dialog.open){go.textContent='Ver cómo instalar';copy.hidden=false;}status();}
+  try{await req.prompt();const choice=await req.userChoice;if(choice?.outcome==='accepted'&&opened())guide.textContent='Confirma la instalación en tu dispositivo.';else if(opened())guide.textContent=guidance();}
+  catch{if(opened())guide.textContent=guidance();}
+  finally{if(opened()){go.textContent='Ver cómo instalar';copy.hidden=false;}status();}
  }
  function rememberDismissal(){seen=true;set(seenKey);}
- dialog.addEventListener('close',rememberDismissal);
- dialog.addEventListener('cancel',rememberDismissal);
- for(const form of dialog.querySelectorAll('form[method=dialog]'))form.addEventListener('submit',event=>{
-  event.preventDefault();rememberDismissal();
-  if(dialog.open)dialog.close('dismiss');
-  if(!button.hidden)button.focus({preventScroll:true});
- });
+ if(skipInstall)rememberDismissal();
+ function dismiss(event){
+  if(!opened())return;
+  rememberDismissal();
+  hideOffer();
+  event.preventDefault();
+  event.stopPropagation();
+ }
+ for(const control of [close,later])control?.addEventListener('click',dismiss,true);
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dismiss(e);});
+ document.addEventListener('keydown',e=>{
+  if(!opened())return;
+  if(e.key==='Escape'){dismiss(e);return;}
+  if(e.key!=='Tab')return;
+  const active=[...dialog.querySelectorAll('a[href],button:not([hidden])')];
+  if(!active.length)return;
+  const first=active[0],last=active.at(-1);
+  if(e.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){e.preventDefault();first.focus();}
+ },true);
  button.addEventListener('click',()=>{if(deferred&&!installed)void offerInstall();else openOffer();});
  go.addEventListener('click',offerInstall);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(root.href);copy.textContent='Enlace copiado';}catch{guide.textContent=root.href;}});
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();deferred=event;installed=false;status();
-  if(dialog.open){go.hidden=false;go.textContent='Instalar aplicación';guide.textContent='Abre Silver Sport desde el icono de tu dispositivo.';copy.hidden=true;}
+  if(opened()){go.hidden=false;go.textContent='Instalar aplicación';guide.textContent='Abre Silver Sport desde el icono de tu dispositivo.';copy.hidden=true;}
  });
  window.addEventListener('appinstalled',()=>{remember();window.dispatchEvent(new Event('silver:installed'));});
  standalone.addEventListener?.('change',()=>isStandalone()?remember():status());
