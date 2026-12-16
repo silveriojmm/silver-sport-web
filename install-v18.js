@@ -1,71 +1,72 @@
 'use strict';
 (() => {
- const button=document.getElementById('pwaInstall'),help=document.getElementById('pwaHelp');
+ const button=document.getElementById('pwaInstall'), dialog=document.getElementById('installWelcome');
+ const close=document.getElementById('installWelcomeClose'),go=document.getElementById('installWelcomeGo');
+ const guide=document.getElementById('installWelcomeGuide'),copy=document.getElementById('installCopyLink');
+ if(!button||!dialog||!close||!go||!guide||!copy)return;
+ const root=new URL('.',document.currentScript.src);
  const standalone=window.matchMedia('(display-mode: standalone)');
  const isStandalone=()=>standalone.matches||navigator.standalone===true;
+ const seenKey='silver-install-offer-dismissed',installedKey='silver-installed-v2';
+ const get=key=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
+ const set=key=>{try{localStorage.setItem(key,'yes')}catch{}};
+ let seen=get(seenKey),installed=get(installedKey),deferred=null;
  const ua=navigator.userAgent;
- const welcome=document.getElementById('installWelcome'),close=document.getElementById('installWelcomeClose'),go=document.getElementById('installWelcomeGo'),guide=document.getElementById('installWelcomeGuide');
- const key='silver-install-offer-dismissed';
- let dismissed=false;
- try{dismissed=localStorage.getItem(key)==='yes';}catch{}
- function dismiss(){dismissed=true;try{localStorage.setItem(key,'yes');}catch{}update();}
- close?.addEventListener('click',dismiss);
- welcome?.addEventListener('keydown',e=>{if(e.key==='Escape'){dismiss();button.focus();}});
-
- let deferred=null,installed=false;
- const publicUrl=location.protocol==='file:'?location.href:new URL('/silver-sport-web/',location.origin).href;
- const installedKey='silver-installed-v2';
- try{installed=localStorage.getItem(installedKey)==='yes'}catch{}
- function remember(){installed=true;deferred=null;try{localStorage.setItem(installedKey,'yes')}catch{}update()}
- if(isStandalone())remember();
- window.addEventListener('storage',e=>{if(e.key===installedKey&&e.newValue==='yes'){installed=true;update()}if(e.key===key&&e.newValue==='yes'){dismissed=true;update()}});
- navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,location.href).origin===location.origin))remember()}).catch(()=>{});
- function update(){button.hidden=installed||isStandalone();if(welcome)welcome.hidden=true;}
- function say(message){
-  if(welcome&&!welcome.hidden&&guide){guide.textContent=message;}
-  help.replaceChildren(document.createTextNode(message));help.hidden=false;
-  const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar enlace';
-  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(publicUrl);copy.textContent='Enlace copiado';}
-   catch{const link=document.createElement('a');link.href=publicUrl;link.textContent=publicUrl;help.append(' ',link);copy.remove();}});
-  if(!installed){help.append(' ',copy);}
+ const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp)/i.test(ua);
+ const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function guidance(){
+  if(inApp)return 'Si abriste el enlace desde WhatsApp u otra app, usa su menú para abrirlo en Chrome, Safari o tu navegador habitual.';
+  if(ios)return 'En Safari, toca Compartir → Añadir a la pantalla de inicio. Activa «Abrir como app web» si aparece.';
+  if(/SamsungBrowser/i.test(ua))return 'En Samsung Internet, toca el icono de instalar en la barra o abre ☰ → Añadir página a → Pantalla de inicio.';
+  if(/Android/i.test(ua))return 'En el menú del navegador, toca «Instalar aplicación» o «Añadir a la pantalla de inicio».';
+  return 'En el menú del navegador o en la barra de direcciones, busca «Instalar Silver Sport».';
  }
- function how(){
-  if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
-   return 'En Safari: Compartir → Añadir a la pantalla de inicio. Activa «Abrir como app web» si aparece.';
-  if(/Android/i.test(ua)){
-   if(/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram)/i.test(ua))
-    return 'Esta vista puede no instalar apps. En su menú, elige «Abrir en navegador», o copia el enlace en tu navegador habitual.';
-   if(/SamsungBrowser/i.test(ua))return 'En Samsung Internet, toca el icono de instalar en la barra si aparece. Si no, abre ☰ → Añadir página a → Pantalla de inicio.';
-   if(/Firefox/i.test(ua))return 'En Firefox, abre ⋮ → Instalar. Si ves solo «Añadir a pantalla de inicio», el navegador puede crear un acceso directo.';
-   if(/EdgA/i.test(ua))return 'En Edge, abre el menú y busca «Instalar aplicación» o «Añadir a la pantalla de inicio».';
-   return 'En tu navegador de Android, abre su menú y busca «Instalar aplicación» o «Añadir a pantalla de inicio». Si solo ofrece un acceso directo, ese navegador no está ofreciendo instalarla como app.';
-  }
-  return 'En el menú del navegador, busca «Instalar Silver Sport» o «Añadir a pantalla de inicio».';
+ function status(){
+  button.hidden=isStandalone();
+  const label=button.querySelector('span');
+  label.textContent=installed&&!deferred?'App instalada':'Instalar app';
+  button.setAttribute('aria-label',installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
+  if(dialog.open&&(installed||isStandalone()))dialog.close();
  }
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;button.dataset.prompt='ready';update();});
- window.addEventListener('appinstalled',()=>{remember();say('Silver Sport se instaló. Ábrela desde su icono.');});
- standalone.addEventListener?.('change',()=>isStandalone()?remember():update());
+ function remember(){installed=true;deferred=null;set(installedKey);status();}
+ function openOffer(){
+  if(isStandalone()||dialog.open)return;
+  guide.textContent=installed&&!deferred?'Silver Sport ya está instalada. Puedes abrirla desde el icono de tu dispositivo.':(deferred?'Abre Silver Sport desde el icono de tu dispositivo.':guidance());
+  go.hidden=installed&&!deferred;
+  go.textContent=deferred?'Instalar aplicación':'Ver cómo instalar';
+  copy.hidden=!!deferred||installed;
+  dialog.showModal();
+  seen=true;set(seenKey);
+ }
  async function offerInstall(){
-  if(!deferred){say(how());return;}
-  const request=deferred;deferred=null;button.dataset.prompt='used';
-  try{
-   await request.prompt();
-   if((await request.userChoice).outcome==='accepted'){
-    say('Confirma la instalación en tu dispositivo.');
-    window.dispatchEvent(new Event('silver:installed'));
-   }else update();
-  }catch{say(how());}
+  if(!deferred){if(!dialog.open)openOffer();else guide.textContent=guidance();return;}
+  const req=deferred;deferred=null;
+  try{await req.prompt();const choice=await req.userChoice;if(choice?.outcome==='accepted'&&dialog.open)guide.textContent='Confirma la instalación en tu dispositivo.';else if(dialog.open)guide.textContent=guidance();}
+  catch{if(dialog.open)guide.textContent=guidance();}
+  finally{if(dialog.open){go.textContent='Ver cómo instalar';copy.hidden=false;}status();}
  }
- button.addEventListener('click',offerInstall);
- go?.addEventListener('click',offerInstall);
+ close.addEventListener('click',()=>dialog.close());
+ button.addEventListener('click',()=>{if(deferred&&!installed)void offerInstall();else openOffer();});
+ go.addEventListener('click',offerInstall);
+ copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(root.href);copy.textContent='Enlace copiado';}catch{guide.textContent=root.href;}});
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();deferred=event;installed=false;status();
+  if(dialog.open){go.hidden=false;go.textContent='Instalar aplicación';guide.textContent='Abre Silver Sport desde el icono de tu dispositivo.';copy.hidden=true;}
+ });
+ window.addEventListener('appinstalled',()=>{remember();window.dispatchEvent(new Event('silver:installed'));});
+ standalone.addEventListener?.('change',()=>isStandalone()?remember():status());
+ window.addEventListener('storage',e=>{if(e.key===seenKey&&e.newValue==='yes')seen=true;if(e.key===installedKey&&e.newValue==='yes')remember();});
+ if(isStandalone())remember();
+ navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,root).href===new URL('manifest.webmanifest',root).href))remember();}).catch(()=>{});
+ status();
+ setTimeout(()=>{if(!seen&&!installed&&!isStandalone())openOffer();},700);
  if('serviceWorker' in navigator){
   button.dataset.worker='starting';
-  navigator.serviceWorker.register('/silver-sport-web/sw.js',{updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register(new URL('sw.js',root),{updateViaCache:'none'}).then(reg=>{
    const observe=()=>{button.dataset.worker=reg.active?'ready':reg.waiting?'waiting':reg.installing?.state??'starting';};
    observe();reg.installing?.addEventListener('statechange',observe);
    reg.addEventListener('updatefound',()=>{observe();reg.installing?.addEventListener('statechange',observe);});
    navigator.serviceWorker.ready.then(()=>{button.dataset.worker='ready';});
   }).catch(()=>{button.dataset.worker='unavailable';});
- }else{button.dataset.worker='unsupported';}
- update();
+ }else button.dataset.worker='unsupported';
 })();
