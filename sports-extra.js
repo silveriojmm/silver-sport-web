@@ -120,7 +120,7 @@
   tags.append(element('span',x.league.toUpperCase(),'news-league-tag'),element('span',x.rumor?'Rumor o reporte':'Noticia',x.rumor?'extra-rumor':''));
   const h=element('h3');h.append(makeLink(x.title,x.url));copy.append(tags,h);
   if(x.summary&&norm(x.summary)!==norm(x.title))copy.append(element('p',x.summary,'news-story-summary'));
-  copy.append(element('p','ESPN'+(Number.isFinite(x.time)?' · '+newsFmt.format(x.time)+' RD':''),'extra-meta'));
+  copy.append(element('p',Number.isFinite(x.time)?newsFmt.format(x.time)+' RD':'','extra-meta'));
   if(x.premium)copy.append(element('p','Puede requerir suscripción en la fuente','extra-meta'));
   card.append(copy);return card
  }
@@ -157,7 +157,7 @@
     coverStory=fresh.url;
     by('news-cover-title').replaceChildren(makeLink(fresh.title,fresh.url));
     by('news-cover-label').textContent=fresh.rumor?'EN PORTADA · REPORTE':'NOTICIA DESTACADA';
-    by('news-cover-source').textContent='ESPN · '+newsFmt.format(fresh.time)+' RD';
+    by('news-cover-source').textContent=newsFmt.format(fresh.time)+' RD';
     photoBox.replaceChildren();photoBox.hidden=true;
     if(fresh.photo){
      const image=element('img');

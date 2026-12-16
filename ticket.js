@@ -447,7 +447,7 @@ function render(){
    const caption=el('strong',selectionName(l)), detail=el('p',v.text,'notice ticket-'+v.key);
    if(isActive&&!teamMarkets.includes(l.market)&&playerOnCourt(data,l)){
     const indicator=el('span','En cancha','ticket-on-court');
-    indicator.title='En cancha según el último corte de ESPN';
+    indicator.title='En cancha según la última actualización';
     if(Object.hasOwn(comboParts,l.market))detail.prepend(indicator,' · ');
     else caption.append(' ',indicator);
    }

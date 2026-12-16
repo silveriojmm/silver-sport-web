@@ -76,7 +76,7 @@
    const prev=stat.value;
    stat.replaceChildren(...Object.entries(current()).map(([key,text])=>{const o=node('option',text);o.value=key;return o}));
    if(Object.hasOwn(current(),prev))stat.value=prev;
-   source.href=links[league];source.textContent='Fuente: '+(league==='lidom'?'MLB Stats API · estadísticas de LIDOM':league==='mlb'?'MLB Stats API':'ESPN');
+   source.href=links[league];source.textContent='Consultar estadísticas originales';
   }
   async function load(force=false){
    if(panel.hidden)return;
