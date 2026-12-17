@@ -12,6 +12,21 @@
  const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'));
  const element=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
  const makeLink=(text,href)=>{const a=element('a',text);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
+ async function boundedHtml(response, max=2*1024*1024){
+  const type=response.headers.get('content-type')||'', size=Number(response.headers.get('content-length'));
+  if(!/^text\/html(?:;|$)/i.test(type)||size>max||!response.body)throw Error('Formato de noticias no admitido');
+  const reader=response.body.getReader(), decoder=new TextDecoder();
+  let total=0, result='';
+  try{
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)return result+decoder.decode();
+    total+=value.byteLength;
+    if(total>max){await reader.cancel();throw Error('Respuesta de noticias demasiado grande');}
+    result+=decoder.decode(value,{stream:true});
+   }
+  }finally{reader.releaseLock();}
+ }
  const season=d=>+d.slice(0,4)-(Number(d.slice(5,7))<8?1:0);
  const json=async url=>{
   const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(8500)});
@@ -97,7 +112,7 @@
   for(const a of data.articles||[]){
    if(!a?.headline||a.type==='Media')continue;
    let url;try{url=new URL(a.links?.web?.href)}catch{continue}
-   if(url.protocol!=='https:'||!(url.hostname==='espn.com'||url.hostname.endsWith('.espn.com')))continue;
+   if(url.protocol!=='https:'||url.username||url.password||url.port||!(url.hostname==='espn.com'||url.hostname.endsWith('.espn.com')))continue;
    url.search='';url.hash='';if(seen.has(url.href))continue;seen.add(url.href);
    const time=Date.parse(a.published??a.lastModified);
    out.push({title:String(a.headline).slice(0,230),url:url.href,time,rumor:rumor(a),photo:photo(a),league:l,summary:brief(a.description),credit:a.images?.find(x=>x.url===photo(a))?.credit?.slice(0,140)||'',premium:a.premium===true});
@@ -149,7 +164,7 @@
  const lidImage='https://lidom.com/media/uploads/2026/12/Oscar-de-la-Cruz_-vs-Aguilas.-vencieron-4-1_2026-12-15-at-9.50.44-PM_Cedida-por-Aguilas-Cibaenas-OG.jpg';
  const lidSeed={title:'Estrellas vencen 4-1 a las Águilas y se acercan al primer lugar',url:lidArticle,time:Date.parse('2026-12-15T22:47:32-03:00'),photo:lidImage,league:'lidom',rumor:false,credit:'Cedida por Águilas Cibaeñas · LIDOM'};
  function lidUrl(value,media=false){
-  try{const u=new URL(value,'https://lidom.com/');if(u.protocol!=='https:'||!['lidom.com','www.lidom.com'].includes(u.hostname)||u.username||u.password)return '';
+  try{const u=new URL(value,'https://lidom.com/');if(u.protocol!=='https:'||!['lidom.com','www.lidom.com'].includes(u.hostname)||u.username||u.password||u.port)return '';
    if(media?!u.pathname.startsWith('/media/uploads/'):!/^\/[a-z0-9-]+\/[a-z0-9-]+-\d+\.html$/i.test(u.pathname))return '';
    u.search='';u.hash='';return u.href;
   }catch{return ''}
@@ -159,7 +174,7 @@
   const task=(async()=>{
    const r=await fetch('https://lidom.com/seccion/lidom.html',{credentials:'omit',signal:AbortSignal.timeout(7500)});
    if(!r.ok)throw Error('No hay portada');
-   const page=document.createElement('template');page.innerHTML=await r.text();
+   const page=document.createElement('template');page.innerHTML=await boundedHtml(r);
    const found=[],used=new Set();
    for(const a of page.content.querySelectorAll('article a.cover-link[href]')){
     const url=lidUrl(a.getAttribute('href')),article=a.closest('article'),src=article?.querySelector('amp-img[src],figure img[src]')?.getAttribute('src'),pic=src&&lidUrl(src,true);
