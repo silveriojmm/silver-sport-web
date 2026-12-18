@@ -151,3 +151,20 @@ main,.topin{width:min(1190px,calc(100% - 32px))}
 
 .score-date-shortcuts{display:flex;gap:.3rem;align-items:center}
 .score-date-shortcuts .score-date-arrow{min-width:44px;min-height:44px;padding:0 .35rem;font-size:1.18rem;line-height:1}
+
+/* Mantener la fecha debajo de la cabecera, incluso si el título usa dos líneas. */
+#marcadores .score-toolbar{position:static;margin:0 0 .6rem;padding:.2rem 0 .65rem}
+#marcadores .score-heading{flex-wrap:wrap;margin-bottom:.8rem}
+#marcadores .score-heading>div:first-child{min-width:0}
+#marcadores .score-date-group{display:flex;flex-wrap:wrap;gap:.5rem;width:100%;max-width:100%;min-width:0}
+#marcadores .score-date-shortcuts,#lidom .score-date-shortcuts{max-width:100%;flex-wrap:wrap}
+#marcadores .score-date-label{margin:0;min-width:0}
+#marcadores .score-date-label input{box-sizing:border-box;max-width:100%}
+#lidom-league-details[hidden],#lidom-full-link[hidden]{display:none!important}
+#lidom-full-link{margin-top:.65rem}
+@media(max-width:600px){
+ #marcadores .score-date-group{display:grid;grid-template-columns:minmax(0,1fr)}
+ #marcadores .score-date-shortcuts{width:100%}
+ #marcadores .score-date-label input{width:min(100%,13rem)}
+ #marcadores .score-date-shortcuts button{min-height:44px}
+}

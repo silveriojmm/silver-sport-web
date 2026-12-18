@@ -90,7 +90,7 @@
   const d=day.value;if(!validDate(d))return;
   const seq=++lidomSeq,status=by('lidom-status');
   if(!poll||d!==lastDay){games.replaceChildren();status.textContent='Cargando juegos…';live=false;}
-  lastDay=d;standings(season(d));
+  lastDay=d;if(active('lidom'))standings(season(d));
   try{
    const data=await json('https://statsapi.mlb.com/api/v1/schedule?sportId=17&leagueId=131&date='+d+'&hydrate=linescore');
    if(seq!==lidomSeq)return;
@@ -303,7 +303,7 @@
  newsMore.onclick=()=>{shownNews+=10;renderNews()};
  by('news-refresh').onclick=()=>loadNews(true);
  const route=()=>{
-  if(active('lidom'))loadLidom();
+  if(active('lidom')||active('inicio'))loadLidom();
   const selected=location.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();
@@ -311,5 +311,5 @@
  };
  window.addEventListener('hashchange',route);route();
  setInterval(()=>{if(!document.hidden&&coverLeague())cover()},180000);
- setInterval(()=>{if(!document.hidden&&active('lidom')&&(live||day.value===today()))loadLidom(true)},30000);
+ setInterval(()=>{if(!document.hidden&&(active('lidom')||active('inicio'))&&(live||day.value===today()))loadLidom(true)},30000);
 })();

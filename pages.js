@@ -1,4 +1,5 @@
 (()=>{
+ if(!location.hash)history.replaceState(history.state,'','#inicio');
  const $=id=>document.getElementById(id),main=$('inicio'),nav=document.querySelector('.dock'),hero=document.querySelector('.sports-hero');
  const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#ic-'+id+'"/></svg>';
  nav.setAttribute('aria-label','Navegación móvil');
@@ -13,14 +14,31 @@
  function tick(){if(!document.hidden)$('rdClock').lastElementChild.textContent=clock.format(Date.now())+' · RD'}
  tick();setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
  const navAi=document.querySelector('.nav-silver-ai');
+ const homeForecast=$('home-forecast'),homeFavorites=$('home-forecast-favorites');
+ function showHomeFavorites(){
+  if(homeFavorites.hasChildNodes())return;
+  const headings=[...$('pronostico').querySelectorAll('article.forecast-market > h3')];
+  const heading=headings.find(node=>/favorit[oa]s generales|^mis favoritos$/i.test(node.textContent.trim()));
+  if(!heading){homeFavorites.textContent='No hay favoritos publicados para este pronóstico.';return;}
+  const copy=heading.parentElement.cloneNode(true);
+  copy.querySelector('h3')?.remove();
+  copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+  const reportDate=$('pronostico').querySelector('.sf17-head time')?.cloneNode(true);
+  if(reportDate){reportDate.removeAttribute('id');reportDate.className='notice';homeFavorites.append(reportDate);}
+  homeFavorites.append(copy);
+ }
+
  function view(){
-  const h=location.hash.slice(1)||'pronostico',l=$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba',nba=l==='nba';
+  const h=location.hash.slice(1)||'inicio',l=$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba',nba=l==='nba';
   const ticket=h.endsWith('-boleto')||['historial','avisos'].includes(h);
   const news=h==='noticias'||/^noticias-(nba|mlb|nhl|lidom)$/.test(h);
   const media=h==='multimedia',extra=h==='lidom'||news||media;
   $('multimedia').hidden=!media;
-  $('lidom').hidden=h!=='lidom';$('noticias').hidden=!news;
   const home=h==='inicio',score=home||['marcadores','nba','mlb','nhl'].includes(h);
+  $('lidom').hidden=!home&&h!=='lidom';$('noticias').hidden=!news;
+  $('lidom-heading').textContent=home?'Marcadores LIDOM':'Pelota invernal · LIDOM';
+  $('lidom-full-link').hidden=!home;$('lidom-league-details').hidden=home;
+  homeForecast.hidden=!home;if(home)showHomeFavorites();
   if(!home&&!['nba','mlb','nhl','lidom'].includes(h))$('news-cover').hidden=true;
   const forecast=['pronostico','analizador'].includes(h);
   const ai=h==='analizador-chat'||h.endsWith('-analisis');
