@@ -33,3 +33,7 @@
 .media-daily-play{justify-self:start}
 
 .media-grid:has(.media-player){grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+
+#media-featured{margin:1rem 0}#media-featured h2{margin:0 0 .55rem}.media-featured-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}#media-featured .media-player iframe{max-width:38rem}
+
+.media-player:empty{display:none}

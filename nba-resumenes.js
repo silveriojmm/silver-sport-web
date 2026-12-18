@@ -66,9 +66,10 @@
    if(source.embed){
     const player=el('div',null,'media-player');
     player.dataset.mediaVideo=source.id;card.append(player);
-   }else content.append(el('p','YouTube no permitió insertar este resumen en la prueba.','extra-note'));
+   }
    const link=el('a','Ver en YouTube ↗');
    link.href='https://www.youtube.com/watch?v='+source.id;link.target='_blank';link.rel='noopener noreferrer';
+   if(source.embed){link.dataset.youtubeFallback='';link.hidden=true;}
    content.append(link);
   }else content.append(el('p',game.final?'Sin resumen de YouTube confirmado para este juego.':'El resumen se publica después del partido.','extra-note'));
   card.append(content);

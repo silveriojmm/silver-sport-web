@@ -1,6 +1,8 @@
 'use strict';
 (() => {
  const panel=document.getElementById('multimedia');
+ const featured=document.getElementById('media-featured');
+ const featuredCards=[...featured.querySelectorAll('[data-featured-league]')];
  const filters=[...panel.querySelectorAll('[data-media-filter]')];
  const cards=[...panel.querySelectorAll('[data-media-league]')];
  const empty=panel.querySelector('#media-empty');
@@ -23,43 +25,56 @@
  function removePlayer(slot,state){
   players.delete(slot);
   clearTimeout(state.timer);
+  if(state.fallback)state.fallback.hidden=true;
   try{state.player?.destroy();}finally{slot.replaceChildren();}
  }
  function mountPlayer(slot){
   const id=slot.dataset.mediaVideo;
   if(!/^[-_A-Za-z0-9]{11}$/.test(id))return;
-  const frame=document.createElement('iframe'),info=document.createElement('p');
-  const state={player:null,timer:null};
+  const frame=document.createElement('iframe');
+  const fallback=slot.closest('article').querySelector('[data-youtube-fallback]');
+  const state={player:null,timer:null,fallback};
   players.set(slot,state);
-  const update=text=>{if(players.get(slot)===state){info.textContent=text;info.hidden=!text;}};
-  info.className='media-player-tip';info.setAttribute('role','status');info.hidden=true;
+  function setFallback(visible){if(players.get(slot)===state&&fallback)fallback.hidden=!visible;}
   const url=new URL('/embed/'+id,youtube);
   url.search=new URLSearchParams({enablejsapi:'1',origin:location.origin,playsinline:'1',autoplay:'0',rel:'0'});
   frame.src=url.href;frame.width=720;frame.height=405;
   frame.title='YouTube: '+slot.closest('article').querySelector('h3').textContent;
   frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
-  slot.append(frame,info);
+  slot.append(frame);
   youtubeApi().then(YT=>{
    if(players.get(slot)!==state)return;
    state.player=new YT.Player(frame,{events:{
     onStateChange:({data})=>{
      clearTimeout(state.timer);
      if(data===1){
-      update('');
+      setFallback(false);
       for(const other of players.values())if(other!==state&&other.player?.getPlayerState?.()===1)other.player.pauseVideo();
      }else if(data===3){
-      state.timer=setTimeout(()=>update('Si no arranca, abre esta misma vista en Chrome.'),9000);
+      state.timer=setTimeout(()=>setFallback(true),9000);
      }
     },
-    onError:({data})=>{clearTimeout(state.timer);update(data===101||data===150?'YouTube no permite insertar este resumen. Usa el enlace de la tarjeta.':'No se pudo reproducir el video. Usa el enlace o prueba en Chrome.');}
+    onError:()=>{
+     clearTimeout(state.timer);
+     setFallback(true);
+     if(players.get(slot)===state)slot.replaceChildren();
+    }
    }});
   }).catch(()=>{/* El botón nativo no depende de la API de control. */});
  }
  function syncPlayers(){
-  const shown=location.hash==='#multimedia'&&!panel.hidden;
-  for(const [slot,state] of players)if(!shown||!slot.isConnected||slot.closest('[hidden]'))removePlayer(slot,state);
-  if(shown)for(const slot of panel.querySelectorAll('[data-media-video]'))if(!slot.closest('[hidden]')&&!players.has(slot))mountPlayer(slot);
+  const visible=[panel,featured].filter(root=>!root.hidden);
+  const slots=new Set(visible.flatMap(root=>[...root.querySelectorAll('[data-media-video]')].filter(slot=>!slot.closest('[hidden]'))));
+  for(const [slot,state] of players)if(!slots.has(slot))removePlayer(slot,state);
+  for(const slot of slots)if(!players.has(slot))mountPlayer(slot);
+ }
+ function syncFeatured(){
+  const page=location.hash.slice(1);
+  const home=page==='inicio';
+  featured.hidden=!home&&!['nba','lidom'].includes(page);
+  for(const card of featuredCards)card.hidden=!home&&card.dataset.featuredLeague!==page;
+  syncPlayers();
  }
  function filter(league){
   let shown=0;
@@ -74,7 +89,9 @@
  filters.forEach(button=>button.addEventListener('click',()=>filter(button.dataset.mediaFilter)));
  const requestedLeague=new URLSearchParams(location.search).get('liga');
  filter(filters.some(button=>button.dataset.mediaFilter===requestedLeague)?requestedLeague:'nba');
- window.addEventListener('hashchange',syncPlayers);
+ window.addEventListener('hashchange',syncFeatured);
+ document.addEventListener('silver-view',syncFeatured);
+ syncFeatured();
  document.addEventListener('DOMContentLoaded',syncPlayers,{once:true});
  new MutationObserver(syncPlayers).observe(panel,{attributes:true,attributeFilter:['hidden']});
 })();

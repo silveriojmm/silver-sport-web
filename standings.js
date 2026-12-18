@@ -19,15 +19,15 @@ function draw(data){
  sorted.forEach((r,i)=>{const tr=make('tr'),th=make('th'),t=r.team||{},cell=make('span',null,'standingClub');cell.append(make('span',i+1));const img=new Image();img.alt='';img.onerror=()=>img.remove();img.src=t.logos?.[0]?.href||'https://a.espncdn.com/i/teamlogos/'+league+'/500/'+String(t.abbreviation).toLowerCase()+'.png';cell.append(img,make('span',t.shortDisplayName||t.displayName||t.abbreviation));th.append(cell);tr.append(th,...shown.map(([, ...keys])=>make('td',stat(r,...keys))));table.append(tr)});
  wrap.append(table);out.append(wrap,make('p',hockey?'PJ · Partidos jugados / G · Ganados / P · Perdidos / PE · Derrotas en tiempo extra / PTS · Puntos':'G · Ganados / P · Perdidos / PCT · Porcentaje de victorias / Dif. · Juegos de diferencia','notice'));
 }
-async function open(l,force=false){
- league=l;const n=++seq;panel.hidden=false;launch.setAttribute('aria-expanded','true');title.textContent='Posiciones '+l.toUpperCase();nav.replaceChildren();out.replaceChildren();time.textContent='Cargando posiciones…';panel.scrollIntoView({block:'start'});
+async function open(l,force=false,scroll=true){
+ league=l;const n=++seq;panel.hidden=false;launch.setAttribute('aria-expanded','true');title.textContent='Posiciones '+l.toUpperCase();nav.replaceChildren();out.replaceChildren();time.textContent='Cargando posiciones…';if(scroll)panel.scrollIntoView({block:'start'});
  try{if(force||!cache[l]||Date.now()-cache[l].date>180000){const res=await fetch('https://site.api.espn.com/apis/v2/sports/'+paths[l]+'/standings'+(l==='mlb'?'?season='+(new Date().getFullYear()-(new Date().getMonth()<2?1:0)):'' ),{cache:'no-store',signal:AbortSignal.timeout(11000)});if(!res.ok)throw Error();cache[l]={data:await res.json(),date:Date.now()}}
  if(n!==seq)return;const {data,date}=cache[l];draw(data);time.textContent=[data.season?.displayName||data.season?.year||data.children?.[0]?.standings?.season?.displayName,'Consultado '+new Date(date).toLocaleTimeString('es-DO',{timeZone:'America/Santo_Domingo'})+' RD'].filter(Boolean).join(' · ')
  }catch{if(n!==seq)return;time.textContent='No se pudieron cargar las posiciones. Pulsa Actualizar tabla para reintentar.';if(cache[l])try{draw(cache[l].data);time.textContent='Última tabla disponible. No se pudo actualizar.'}catch{}}
 }
 function hide(){seq++;panel.hidden=true;group=0;launch.setAttribute('aria-expanded','false')}
 const current=()=>$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba';
-launch.onclick=()=>open(current());refresh.onclick=()=>open(league,true);back.onclick=()=>{hide();$('marcadores').scrollIntoView()};window.addEventListener('hashchange',hide);
+launch.onclick=()=>open(current());refresh.onclick=()=>open(league,true);back.onclick=()=>{if(location.hash!=='#nba')hide();$('marcadores').scrollIntoView()};function updatePage(){hide();if(location.hash==='#nba')open('nba',false,false)}window.addEventListener('hashchange',updatePage);updatePage();
 for(const section of document.querySelectorAll('.homeScores')){const a=section.querySelector('a'),b=make('button','Posiciones');b.onclick=()=>{group=0;open(a.hash.slice(1))};a.before(b)}
 const existing=[...$('extra').children].find(x=>x.textContent==='Clasificación');if(existing){existing.textContent='Posiciones';existing.onclick=()=>open('nba')}
 })();
