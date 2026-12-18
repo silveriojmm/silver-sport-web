@@ -17,7 +17,8 @@
   const h=location.hash.slice(1)||'pronostico',l=$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba',nba=l==='nba';
   const ticket=h.endsWith('-boleto')||['historial','avisos'].includes(h);
   const news=h==='noticias'||/^noticias-(nba|mlb|nhl|lidom)$/.test(h);
-  const extra=h==='lidom'||news;
+  const media=h==='multimedia',extra=h==='lidom'||news||media;
+  $('multimedia').hidden=!media;
   $('lidom').hidden=h!=='lidom';$('noticias').hidden=!news;
   const home=h==='inicio',score=home||['marcadores','nba','mlb','nhl'].includes(h);
   if(!home&&!['nba','mlb','nhl','lidom'].includes(h))$('news-cover').hidden=true;
@@ -55,7 +56,7 @@
    const isCurrent=a.classList.contains('nav-silver-ai')?false:a.hash==='#inicio'?home:a.hash==='#marcadores'?score&&!home:a.hash.endsWith('-boleto')?ticket:a.id==='forecastLink'?forecast:a.id==='rankLink'?rank:a.id==='individualLink'?individual:a.closest('#analysisNav')?ai:analysis;
    if(isCurrent)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
-  document.title='Silver Sport · '+(home?'Inicio':ticket?'Mi boleto · '+l.toUpperCase():forecast?'Pronóstico NBA':analysis?'Análisis · '+l.toUpperCase():extra?(h==='lidom'?'LIDOM':'Noticias'):l.toUpperCase());
+  document.title='Silver Sport · '+(home?'Inicio':ticket?'Mi boleto · '+l.toUpperCase():forecast?'Pronóstico NBA':analysis?'Análisis · '+l.toUpperCase():extra?(media?'Multimedia':h==='lidom'?'LIDOM':'Noticias'):l.toUpperCase());
   if(['avisos','historial'].includes(h))$(h).open=true;
   document.dispatchEvent(new Event('silver-view'));
   requestAnimationFrame(()=>{if(['avisos','historial','edit','explorar','analysis'].includes(h))$(h)?.scrollIntoView({block:'start'});else window.scrollTo({top:0,behavior:'instant'})});
