@@ -5,6 +5,10 @@
  const guide=document.getElementById('installWelcomeGuide'),copy=document.getElementById('installCopyLink');
  if(!button||!dialog||!close||!go||!guide||!copy)return;
  const root=new URL('.',document.currentScript.src);
+ const preview=document.currentScript.hasAttribute('data-install-preview');
+ const installUrl=preview?'https://silveriojmm.github.io/silver-sport-web/':root.href;
+ const help=document.createElement('ol');help.hidden=true;help.className='install-ios-steps';guide.after(help);
+ const title=document.getElementById('installWelcomeTitle');
  const skip=new URL(location.href);
  const skipInstall=skip.searchParams.get('instalar')==='no';
  skip.searchParams.set('instalar','no');
@@ -18,8 +22,16 @@
  const set=key=>{try{localStorage.setItem(key,'yes')}catch{}};
  let seen=skipInstall||get(seenKey),installed=get(installedKey),deferred=null;
  const ua=navigator.userAgent;
- const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp)/i.test(ua);
+ const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp|Messenger|TikTok|Bytedance)/i.test(ua);
  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const iosNeedsSafari=ios&&(inApp||!/Safari\//i.test(ua)||/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
+ function showIosSteps(){
+  title.textContent='Instala Silver Sport en iPhone o iPad';
+  guide.textContent=iosNeedsSafari?'Abre el enlace en Safari desde el menú de esta app o cópialo y pégalo en Safari. Luego:':'Estos pasos se completan en el menú de Safari, no en el botón de la página.';
+  const steps=['Toca Compartir en Safari (el cuadrado con la flecha hacia arriba).','Pulsa «Agregar a Inicio» o «Añadir a la pantalla de inicio».','Activa «Abrir como app web» si aparece y toca «Añadir».'];
+  help.replaceChildren(...steps.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
+  help.hidden=false;
+ }
  function guidance(){
   if(inApp)return 'Si abriste el enlace desde WhatsApp u otra app, usa su menú para abrirlo en Chrome, Safari o tu navegador habitual.';
   if(ios)return 'En Safari, toca Compartir → Añadir a la pantalla de inicio. Activa «Abrir como app web» si aparece.';
@@ -33,7 +45,7 @@
  function status(){
   button.hidden=isStandalone();
   const label=button.querySelector('span');
-  label.textContent=installed&&!deferred?'App instalada':'Instalar app';
+  label.textContent=installed&&!deferred?'App instalada':ios?'Añadir a Inicio':'Instalar app';
   button.setAttribute('aria-label',installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
   if(opened()&&(installed||isStandalone()))hideOffer(false);
  }
@@ -41,9 +53,13 @@
  function openOffer(){
   if(isStandalone()||opened())return;
   guide.textContent=installed&&!deferred?'Silver Sport ya está instalada. Puedes abrirla desde el icono de tu dispositivo.':(deferred?'Abre Silver Sport desde el icono de tu dispositivo.':guidance());
-  go.hidden=installed&&!deferred;
+  help.hidden=true;title.textContent='Instala Silver Sport';
+  const manualIOS=ios&&!deferred&&!installed;
+  if(manualIOS)showIosSteps();
+  go.hidden=(installed&&!deferred)||manualIOS;
   go.textContent=deferred?'Instalar aplicación':'Ver cómo instalar';
   copy.hidden=!!deferred||installed;
+  copy.textContent=manualIOS&&iosNeedsSafari?'Copiar enlace para Safari':'Copiar enlace';
   restoreFocus=document.activeElement;dialog.hidden=false;close.focus({preventScroll:true});
   seen=true;set(seenKey);
  }
@@ -77,7 +93,7 @@
  },true);
  button.addEventListener('click',()=>{if(deferred&&!installed)void offerInstall();else openOffer();});
  go.addEventListener('click',offerInstall);
- copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(root.href);copy.textContent='Enlace copiado';}catch{guide.textContent=root.href;}});
+ copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(installUrl);copy.textContent='Enlace copiado';}catch{guide.textContent=installUrl;}});
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();deferred=event;installed=false;status();
   if(opened()){go.hidden=false;go.textContent='Instalar aplicación';guide.textContent='Abre Silver Sport desde el icono de tu dispositivo.';copy.hidden=true;}
@@ -89,7 +105,7 @@
  navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,root).href===new URL('manifest.webmanifest',root).href))remember();}).catch(()=>{});
  status();
  setTimeout(()=>{if(!seen&&!installed&&!isStandalone())openOffer();},700);
- if('serviceWorker' in navigator){
+ if(!preview&&'serviceWorker' in navigator){
   button.dataset.worker='starting';
   navigator.serviceWorker.register(new URL('sw.js',root),{updateViaCache:'none'}).then(reg=>{
    const observe=()=>{button.dataset.worker=reg.active?'ready':reg.waiting?'waiting':reg.installing?.state??'starting';};
