@@ -1,6 +1,11 @@
 'use strict';
 (()=>{
  const by=id=>document.getElementById(id), day=by('lidom-day'), games=by('lidom-games'), league=by('news-league'), kind=by('news-kind');
+ const language=by('news-language');
+ let edition='es';
+ try{if(localStorage.getItem('silver-news-language')==='en')edition='en'}catch{}
+ language.value=edition;
+ const cacheKey=(l,e=edition)=>l==='lidom'?l:l+'-'+e;
  const zone='America/Santo_Domingo';
  const dayFmt=new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
  const hourFmt=new Intl.DateTimeFormat('es-DO',{timeZone:zone,hour:'numeric',minute:'2-digit'});
@@ -97,25 +102,43 @@
  }
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const rumor=a=>/\b(sources?|rumou?rs?|reportedly|could trade|trade talks|(?:trade|nba) (buzz|rumors|intel|market)|fuentes|rumores|negociaciones)\b/i.test(norm(a.headline));
+ const leagueIllustration=l=>({nba:'liga-nba.png',mlb:'liga-mlb.png',nhl:'liga-nhl.png',lidom:'liga-lidom.png'})[l]||'silver-spotlight-ball.svg';
  function photo(a){
-  for(const item of a.images||[]){
-   try{const u=new URL(item.url);if(u.protocol==='https:'&&u.hostname==='a.espncdn.com'&&u.pathname.startsWith('/photo/'))return u.href}catch{}
+  const images=Array.isArray(a.images)?a.images:[];
+  const clips=Array.isArray(a.video)?a.video:[];
+  for(const candidate of [...images,...clips.map(v=>({url:v?.thumbnail}))]){
+   try{
+    const u=new URL(candidate?.url);
+    if(u.protocol!=='https:'||u.username||u.password||u.port)continue;
+    const photo=u.hostname==='a.espncdn.com'&&u.pathname.startsWith('/photo/');
+    const thumbnail=u.hostname==='espnmedia-cdn.akamaized.net'&&u.pathname.startsWith('/espn/media/')&&/\.(?:jpe?g|png|webp)$/i.test(u.pathname);
+    if(photo||thumbnail)return {url:u.href,credit:typeof candidate.credit==='string'?candidate.credit.slice(0,140):''};
+   }catch{}
   }
-  return ''
+  return {url:'',credit:''};
  }
  const brief=(raw,max=22)=>{
   const words=String(raw??'').replace(/<[^>]*>/g,' ').trim().split(/\s+/).filter(Boolean);
   return words.length>max?words.slice(0,max).join(' ')+'…':words.join(' ');
  };
- function articles(data,l){
+ function articles(data,l,e){
   const seen=new Set(),out=[];
   for(const a of data.articles||[]){
-   if(!a?.headline||a.type==='Media')continue;
+   if(typeof a?.headline!=='string'||!a.headline.trim())continue;
    let url;try{url=new URL(a.links?.web?.href)}catch{continue}
-   if(url.protocol!=='https:'||url.username||url.password||url.port||!(url.hostname==='espn.com'||url.hostname.endsWith('.espn.com')))continue;
-   url.search='';url.hash='';if(seen.has(url.href))continue;seen.add(url.href);
+   const host=url.hostname;
+   if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.port||!(host==='espn.com'||host.endsWith('.espn.com')))continue;
+   if(e==='es'&&host!=='espndeportes.espn.com'||e==='en'&&host==='espndeportes.espn.com')continue;
+   if(/^\/(nfl|soccer|futbol|tennis|tenis|mma|ncaaf|ncaab|wnba)\//i.test(url.pathname))continue;
+   const isVideo=a.type==='Media'&&url.pathname.startsWith('/video/clip/');
+   if(a.type==='Media'&&!isVideo)continue;
+   const game=url.searchParams.get('gameId');
+   url.protocol='https:';url.search='';url.hash='';
+   if(/^\d{6,14}$/.test(game||'')&&/\/(preview|recap)$/.test(url.pathname))url.searchParams.set('gameId',game);
+   if(seen.has(url.href))continue;seen.add(url.href);
    const time=Date.parse(a.published??a.lastModified);
-   out.push({title:String(a.headline).slice(0,230),url:url.href,time,rumor:rumor(a),photo:photo(a),league:l,summary:brief(a.description),credit:a.images?.find(x=>x.url===photo(a))?.credit?.slice(0,140)||'',premium:a.premium===true});
+   const image=photo(a);
+   out.push({title:String(a.headline).slice(0,230),url:url.href,time,rumor:rumor(a),photo:image.url,league:l,summary:brief(a.description),credit:image.credit,premium:a.premium===true,lang:e,video:isVideo});
   }
   return out
  }
@@ -123,18 +146,26 @@
  const newsMore=by('news-more'),search=by('news-search');
  function storyCard(x,featured){
   const card=element('article','','extra-card news-story'+(featured?' news-story-featured':'')+(!x.photo?' news-story-no-photo':''));
-  if(x.photo){
-   const media=element('figure','','news-story-photo'),img=element('img');
+  {
+   const media=element('figure','','news-story-photo'),img=element('img'),fallback=leagueIllustration(x.league);
+   const artwork=!x.photo||x.photo===fallback;
    img.alt='';img.loading=featured?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-   img.addEventListener('error',()=>{media.remove();card.classList.add('news-story-no-photo')},{once:true});
-   media.append(img);img.src=x.photo;
-   if(x.credit)media.append(element('figcaption',x.credit));
-   card.append(media);
+   if(artwork)img.classList.add('news-image-fallback');
+   img.addEventListener('error',()=>{
+    if(img.classList.contains('news-image-fallback')){media.remove();card.classList.add('news-story-no-photo');return}
+    media.querySelector('figcaption')?.remove();img.classList.add('news-image-fallback');
+    img.addEventListener('error',()=>{media.remove();card.classList.add('news-story-no-photo')},{once:true});img.src=fallback;
+   },{once:true});
+   media.append(img);img.src=x.photo||fallback;
+   if(x.credit&&!artwork)media.append(element('figcaption',x.credit));
+   card.classList.remove('news-story-no-photo');card.append(media);
   }
   const copy=element('div','','news-story-copy'),tags=element('div','','news-story-tags');
-  tags.append(element('span',x.league.toUpperCase(),'news-league-tag'),element('span',x.rumor?'Rumor o reporte':'Noticia',x.rumor?'extra-rumor':''));
-  const h=element('h3');h.append(makeLink(x.title,x.url));copy.append(tags,h);
-  if(x.summary&&norm(x.summary)!==norm(x.title))copy.append(element('p',x.summary,'news-story-summary'));
+  tags.append(element('span',x.league.toUpperCase(),'news-league-tag'),element('span',x.video?'Video':x.rumor?'Rumor o reporte':'Noticia',x.rumor?'extra-rumor':''));
+  if(x.sample)tags.append(element('span','Archivo LIDOM'));
+  if(x.lang!==edition)tags.append(element('span',x.lang==='en'?'En inglés':'En español'));
+  const h=element('h3'),link=makeLink(x.title,x.url);link.lang=x.lang;h.append(link);copy.append(tags,h);
+  if(x.summary&&norm(x.summary)!==norm(x.title)){const p=element('p',x.summary,'news-story-summary');p.lang=x.lang;copy.append(p)}
   copy.append(element('p',Number.isFinite(x.time)?newsFmt.format(x.time)+' RD':'','extra-meta'));
   if(x.premium)copy.append(element('p','Puede requerir suscripción en la fuente','extra-meta'));
   card.append(copy);return card
@@ -150,19 +181,21 @@
   const info=items.length?'Mostrando '+Math.min(shownNews,items.length)+' de '+items.length+' titulares.':term.length?'No hay titulares que coincidan con tu búsqueda.':show==='rumor'?'No hay rumores identificados en los titulares disponibles.':'No hay titulares disponibles en este filtro.';
   status.textContent=warning?warning+(items.length?' '+info:''):info;
  }
- function fetchNews(l){
-  if(newsFlight.has(l))return newsFlight.get(l);
-  const task=json('https://site.api.espn.com/apis/site/v2/sports/'+trails[l]+'/news?limit=28').then(data=>{
+ function fetchNews(l,e=edition){
+  const key=cacheKey(l,e);if(newsFlight.has(key))return newsFlight.get(key);
+  const task=json('https://site.api.espn.com/apis/site/v2/sports/'+trails[l]+'/news?limit=50&region=us&lang='+e).then(data=>{
    if(!Array.isArray(data.articles))throw Error('No articles');
-   const entries=articles(data,l);newsCache.set(l,{entries,at:Date.now()});return entries;
-  }).finally(()=>newsFlight.delete(l));
-  newsFlight.set(l,task);return task
+   const entries=articles(data,l,e);
+   if(!entries.length)throw Error('Sin titulares en el idioma seleccionado');
+   newsCache.set(key,{entries,at:Date.now()});return entries;
+  }).finally(()=>newsFlight.delete(key));
+  newsFlight.set(key,task);return task
  }
  let coverSeq=0,coverStory='';
  const coverLeague=()=>{const key=location.hash.slice(1);return ['nba','mlb','nhl','lidom'].includes(key)?key:(key==='inicio'?'nba':'');};
  const lidArticle='https://lidom.com/estrellas-orientales/estrellas-vencen-4-1-a-aguilas-y-reducen-a-tres-su-numero-magico-para-ganar-la-serie-regular-103699.html';
  const lidImage='https://lidom.com/media/uploads/2026/12/Oscar-de-la-Cruz_-vs-Aguilas.-vencieron-4-1_2026-12-15-at-9.50.44-PM_Cedida-por-Aguilas-Cibaenas-OG.jpg';
- const lidSeed={title:'Estrellas vencen 4-1 a las Águilas y se acercan al primer lugar',url:lidArticle,time:Date.parse('2026-12-15T22:47:32-03:00'),photo:lidImage,league:'lidom',rumor:false,credit:'Cedida por Águilas Cibaeñas · LIDOM'};
+ const lidSeed={title:'Estrellas vencen 4-1 a las Águilas y se acercan al primer lugar',url:lidArticle,time:Date.parse('2026-12-15T22:47:32-03:00'),photo:lidImage,league:'lidom',rumor:false,credit:'Cedida por Águilas Cibaeñas · LIDOM',lang:'es',sample:true};
  function lidUrl(value,media=false){
   try{const u=new URL(value,'https://lidom.com/');if(u.protocol!=='https:'||!['lidom.com','www.lidom.com'].includes(u.hostname)||u.username||u.password||u.port)return '';
    if(media?!u.pathname.startsWith('/media/uploads/'):!/^\/[a-z0-9-]+\/[a-z0-9-]+-\d+\.html$/i.test(u.pathname))return '';
@@ -172,33 +205,43 @@
  async function lidNews(){
   const l='lidom';if(newsFlight.has(l))return newsFlight.get(l);
   const task=(async()=>{
-   const r=await fetch('https://lidom.com/seccion/lidom.html',{credentials:'omit',signal:AbortSignal.timeout(7500)});
-   if(!r.ok)throw Error('No hay portada');
-   const page=document.createElement('template');page.innerHTML=await boundedHtml(r);
    const found=[],used=new Set();
-   for(const a of page.content.querySelectorAll('article a.cover-link[href]')){
-    const url=lidUrl(a.getAttribute('href')),article=a.closest('article'),src=article?.querySelector('amp-img[src],figure img[src]')?.getAttribute('src'),pic=src&&lidUrl(src,true);
-    const title=(a.getAttribute('title')||article?.querySelector('h2,h3')?.textContent||'').trim().slice(0,190);
-    if(!url||!pic||!title||used.has(url))continue;used.add(url);
-    found.push({title,url,photo:pic,time:Date.parse(article?.querySelector('time[datetime]')?.getAttribute('datetime')||''),league:l,rumor:false,credit:'LIDOM'});
-    if(found.length>=20)break;
+   const sources=['https://lidom.com/seccion/lidom.html','https://lidom.com/ultimas-noticias.html','https://lidom.com/seccion/equipos.html'];
+   const pages=await Promise.allSettled(sources.map(async url=>{
+    const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(5500)});
+    if(!r.ok)throw Error('No hay portada');
+    return boundedHtml(r);
+   }));
+   for(const result of pages){
+    if(result.status!=='fulfilled')continue;
+    const page=document.createElement('template');page.innerHTML=result.value;
+    for(const a of page.content.querySelectorAll('article a.cover-link[href],article h2 a[href],article h3 a[href],article h4 a[href]')){
+     const url=lidUrl(a.getAttribute('href')),article=a.closest('article'),image=article?.querySelector('amp-img,figure img,img[src]'),src=image?.getAttribute('data-src')||image?.getAttribute('src'),pic=src&&lidUrl(src,true);
+     const title=(a.getAttribute('title')||article?.querySelector('h2,h3,h4')?.textContent||a.textContent||'').trim().slice(0,190);
+     if(!url||!title||used.has(url))continue;used.add(url);
+     found.push({title,url,photo:pic||'liga-lidom.png',time:Date.parse(article?.querySelector('time[datetime]')?.getAttribute('datetime')||''),league:l,rumor:false,credit:pic?'LIDOM':'',lang:'es'});
+     if(found.length>=45)break;
+    }
+    if(found.length>=45)break;
    }
-   if(!found.length)throw Error('No hay una noticia con foto');
+   if(!found.length)found.push(lidSeed);
+   found.sort((a,b)=>(b.time||0)-(a.time||0));
    newsCache.set(l,{entries:found,at:Date.now()});return found;
   })().finally(()=>newsFlight.delete(l));newsFlight.set(l,task);return task;
  }
  async function cover(){
   const l=coverLeague(),seq=++coverSeq,box=by('news-cover'),photoBox=by('news-cover-photo'),title=by('news-cover-title'),source=by('news-cover-source');
-  if(l!==box.dataset.coverLeague){box.hidden=true;title.replaceChildren();photoBox.replaceChildren();photoBox.hidden=true;box.dataset.coverLeague=l;coverStory='';}
+  const key=cacheKey(l);
+  if(key!==box.dataset.coverLeague){box.hidden=true;title.replaceChildren();photoBox.replaceChildren();photoBox.hidden=true;box.dataset.coverLeague=key;coverStory='';}
   if(!l){box.hidden=true;return;}
-  const prior=newsCache.get(l);
+  const prior=newsCache.get(key);
   let entries=prior?.entries||[];
   if(!prior||Date.now()-prior.at>=180000){
    try{entries=await (l==='lidom'?lidNews():fetchNews(l));}catch{}
   }
   if(seq!==coverSeq||coverLeague()!==l)return;
   const recent=entries.filter(x=>x.photo&&(l==='lidom'||(Number.isFinite(x.time)&&Date.now()-x.time<7*86400000&&x.time<=Date.now()+300000)));
-  const candidates=[...recent.filter(x=>!x.rumor),...recent.filter(x=>x.rumor)];
+  const candidates=[...recent].sort((a,b)=>Number(a.photo==='liga-lidom.png')-Number(b.photo==='liga-lidom.png')||Number(!!a.video)-Number(!!b.video)||Number(a.rumor)-Number(b.rumor)||(b.time||0)-(a.time||0));
   if(l==='lidom'&&Date.now()-lidSeed.time<7*86400000)candidates.push(lidSeed);
   const fresh=candidates[0];
   if(!fresh){box.hidden=true;title.replaceChildren();coverStory='';return;}
@@ -206,14 +249,14 @@
   function display(index){
    if(seq!==coverSeq||coverLeague()!==l)return;
    const item=candidates[index];if(!item){box.hidden=true;title.replaceChildren();coverStory='';return;}
-   const image=element('img');image.alt='';image.decoding='async';image.referrerPolicy='no-referrer';
+   const image=element('img');image.alt='';image.decoding='async';image.referrerPolicy='no-referrer';if(item.photo===leagueIllustration(l))image.classList.add('news-image-fallback');
    image.addEventListener('load',()=>{
     if(seq!==coverSeq||coverLeague()!==l)return;
     coverStory=item.url;photoBox.replaceChildren(image);
     if(item.credit)photoBox.append(element('span',item.credit,'league-cover-credit'));
-    title.replaceChildren(makeLink(item.title,item.url));
-    by('news-cover-label').textContent=l.toUpperCase()+(item.rumor?' · REPORTE':' · NOTICIA DESTACADA');
-    source.textContent=Number.isFinite(item.time)?newsFmt.format(item.time)+' RD':l==='lidom'?'Noticia oficial de LIDOM':'';
+    const link=makeLink(item.title,item.url);link.lang=item.lang;title.replaceChildren(link);
+    by('news-cover-label').textContent=l.toUpperCase()+(item.video?' · VIDEO':item.rumor?' · REPORTE':' · NOTICIA DESTACADA');
+    source.textContent=Number.isFinite(item.time)?newsFmt.format(item.time)+' RD':l==='lidom'?(item.sample?'Archivo de LIDOM':'Noticia oficial de LIDOM'):'';
     const more=by('news-cover-more');
     more.href='#noticias-'+l;
     more.textContent=l==='lidom'?'Ver noticias de LIDOM':'Ver noticias de '+l.toUpperCase();
@@ -228,23 +271,32 @@
   const selection=league.value,keys=selection==='all'?[...Object.keys(trails),'lidom']:(selection==='lidom'||trails[selection])?[selection]:[];
   by('news-heading').textContent=selection==='lidom'?'Noticias de LIDOM':'Noticias';
   if(!keys.length)return;
-  const seq=++newsSeq,cached=keys.flatMap(l=>newsCache.get(l)?.entries||[]);
+  const e=edition,seq=++newsSeq,cached=keys.flatMap(l=>newsCache.get(cacheKey(l,e))?.entries||[]);
   renderNews(cached,'Actualizando titulares…');
   const rows=await Promise.all(keys.map(async l=>{
-   const prior=newsCache.get(l);
+   const prior=newsCache.get(cacheKey(l,e));
    if(!force&&prior&&Date.now()-prior.at<180000)return {entries:prior.entries,failed:false};
-   try{return {entries:await (l==='lidom'?lidNews():fetchNews(l)),failed:false}}catch{return {entries:prior?.entries||(l==='lidom'&&Date.now()-lidSeed.time<7*86400000?[lidSeed]:[]),failed:true}}
+   try{return {entries:await (l==='lidom'?lidNews():fetchNews(l,e)),failed:false}}catch{return {entries:prior?.entries||(l==='lidom'&&Date.now()-lidSeed.time<7*86400000?[lidSeed]:[]),failed:true}}
   }));
   if(seq!==newsSeq)return;
   const entries=rows.flatMap(x=>x.entries),failed=rows.filter(x=>x.failed).length;
-  renderNews(entries,failed?(entries.length?'No se actualizaron todas las fuentes. Se muestran los titulares disponibles.':'No se pudieron cargar los titulares. Intenta con Actualizar.'):'');
+  const note=failed?(entries.length?'No se actualizaron todas las ligas. Se muestran los titulares disponibles.':'No se pudieron cargar los titulares. Intenta con Actualizar.'):(e==='en'&&selection==='lidom'?'LIDOM se publica en español.':'');
+  renderNews(entries,note);
  }
  day.value=today();
  day.addEventListener('change',()=>loadLidom());
  by('lidom-date').addEventListener('submit',e=>{e.preventDefault();loadLidom()});
- by('lidom-yesterday').onclick=()=>{day.value=shift(today(),-1);loadLidom()};
  by('lidom-today').onclick=()=>{day.value=today();loadLidom()};
- for(const [id,n] of [['lidom-back',-1],['lidom-next',1]])by(id).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),n);loadLidom()};
+ by('lidom-yesterday').onclick=()=>{day.value=shift(today(),-1);loadLidom()};
+ for(const [control,offset] of [['lidom-back',-1],['lidom-next',1]])by(control).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),offset);loadLidom()};
+ language.onchange=()=>{
+  edition=language.value==='en'?'en':'es';
+  language.value=edition;
+  try{localStorage.setItem('silver-news-language',edition)}catch{}
+  shownNews=10;
+  if(active('noticias')||/^#noticias-(nba|mlb|nhl|lidom)$/.test(location.hash))loadNews();
+  cover();
+ };
  league.onchange=()=>{shownNews=10;loadNews()};
  kind.onchange=()=>{shownNews=10;renderNews()};
  search.oninput=()=>{shownNews=10;renderNews()};
