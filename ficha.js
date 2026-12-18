@@ -113,31 +113,24 @@ function pregameLines(pickcenter,competitionOdds,l){
    const total=marketNumber(item.overUnder??leg(item.total,'over','line')??leg(item.total,'under','line'),.5,l==='nba'?500:50);
    const ml=(side,raw)=>{const n=marketNumber(leg(item.moneyline,side,'odds')??raw,-100000,100000);return Number.isInteger(n)&&Math.abs(n)>=100?n:null;};
    const homeML=ml('home',item.homeTeamOdds?.moneyLine),awayML=ml('away',item.awayTeamOdds?.moneyLine);
-   const provider=String(item.provider?.displayName||item.provider?.name||'').trim().slice(0,55);
    const score=Number(home!==null)+Number(total!==null)+Number(homeML!==null&&awayML!==null)*.5;
-   if(score>quality){best={home,away,total,homeML,awayML,provider};quality=score;}
+   if(score>quality){best={home,away,total,homeML,awayML};quality=score;}
   }
   if(best)return best;
  }
  return null;
 }
-function scoreboardLine(e,l){
- const c=e.competitions?.[0],state=(e.status??c?.status)?.type;
- if(state?.state!=='pre'||state.completed||/postpon|cancel|suspend|delay/i.test(state.name||''))return '';
- const m=pregameLines(null,c?.odds,l);if(!m)return 'Línea no disponible';
- const fmt=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2}),parts=[];
- if(m.home!==null){
-   const teams=c.competitors||[],fav=teams.find(t=>t.homeAway===(m.home<0?'home':'away'));
-   if(m.home===0)parts.push('Hándicap 0');
-   else if(fav?.team?.abbreviation)parts.push(fav.team.abbreviation+' −'+fmt.format(Math.abs(m.home)));
- }
- if(m.total!==null)parts.push('Total '+fmt.format(m.total));
- if(!parts.length&&m.homeML!==null&&m.awayML!==null){
-   const fmtML=n=>n>0?'+'+n:String(n).replace('-','−');
-   const home=c.competitors?.find(t=>t.homeAway==='home')?.team?.abbreviation,away=c.competitors?.find(t=>t.homeAway==='away')?.team?.abbreviation;
-   if(home&&away)parts.push(away+' '+fmtML(m.awayML)+' / '+home+' '+fmtML(m.homeML));
- }
- return parts.length?[...parts,m.provider||'Casa no indicada'].join(' · '):'Línea no disponible';
+function scoreboardMarket(event,league){
+ const competition=event.competitions?.[0],state=(event.status??competition?.status)?.type;
+ if(state?.state!=='pre'||state.completed||/postpon|cancel|suspend|delay/i.test(state.name||''))return null;
+ const offers=Array.isArray(competition?.odds)?competition.odds:[];
+ const fromSuperBets=offers.filter(item=>/^super\s*bets$/i.test(String(item?.provider?.displayName||item?.provider?.name||'').trim()));
+ const primary=pregameLines(null,fromSuperBets,league);
+ const backup=pregameLines(null,offers.filter(item=>!fromSuperBets.includes(item)),league);
+ const line=primary?.home!=null&&primary?.total!=null?primary:backup?.home!=null&&backup?.total!=null?backup:primary||backup;
+ if(!line||line.home===null&&line.total===null)return null;
+ const favorite=line.home===null||line.home===0?null:line.home<0?'home':'away';
+ return {favorite,spread:line.home===null?null:-Math.abs(line.home),total:line.total};
 }
 function drawPregame(l,teams,lines,loading){
  const panel=el('section',null,'ficha-lines'),title=el('h3','Línea previa');panel.append(title);
@@ -151,7 +144,7 @@ function drawPregame(l,teams,lines,loading){
  if(lines.home!==null)cell('Hándicap',pairs(lines));
  if(lines.total!==null)cell('Total (Más / Menos)',fmt.format(lines.total)+' '+(l==='nba'?'puntos':l==='mlb'?'carreras':'goles'));
  if(lines.homeML!==null&&lines.awayML!==null)cell('Ganador (cuota)',pairs({home:lines.homeML,away:lines.awayML}));
- panel.append(grid,el('p',lines.provider?'Casa: '+lines.provider+' · Puede cambiar antes del inicio.':'Casa no identificada · Puede cambiar antes del inicio.','notice'));
+ panel.append(grid,el('p','Líneas orientativas. Pueden cambiar antes del inicio.','notice'));
  return panel;
 }
 function draw(l,d,seed={},note='',eventId=''){
@@ -231,7 +224,7 @@ function draw(l,d,seed={},note='',eventId=''){
  }
  tabs.replaceChildren();['Resumen','Jugadores','Equipos','Jugadas'].forEach((t,i)=>{const b=el('button',t);b.onclick=()=>{active=i;render();sheet.scrollTop=0};tabs.append(b)});render()
 }
-window.SilverScoreLine=scoreboardLine;
+window.SilverScoreMarket=scoreboardMarket;
 window.ficha=(l,id,seed={})=>{
  if(!sport[l]||!/^\d+$/.test(String(id)))return;show();$('reloadGame').hidden=false;
  draw(l,{},seed,'Consultando el partido…',id);

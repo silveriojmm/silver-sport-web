@@ -242,6 +242,7 @@
  day.value=today();
  day.addEventListener('change',()=>loadLidom());
  by('lidom-date').addEventListener('submit',e=>{e.preventDefault();loadLidom()});
+ by('lidom-yesterday').onclick=()=>{day.value=shift(today(),-1);loadLidom()};
  by('lidom-today').onclick=()=>{day.value=today();loadLidom()};
  for(const [id,n] of [['lidom-back',-1],['lidom-next',1]])by(id).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),n);loadLidom()};
  league.onchange=()=>{shownNews=10;loadNews()};

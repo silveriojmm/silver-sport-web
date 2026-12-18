@@ -99,12 +99,12 @@ main,.topin{width:min(1190px,calc(100% - 32px))}
 .score-source{display:flex;flex-direction:column;gap:.38rem;align-items:flex-end;text-align:right;color:var(--muted);font-size:.8rem}
 .score-toolbar,.score-date-group,.score-filters{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .score-toolbar{justify-content:space-between;border-block:1px solid #293951;padding:.65rem 0;margin-bottom:.63rem}
-.score-toolbar button,.score-source button{border:1px solid #3a4e6a;background:#141e30;border-radius:7px;font-size:.82rem;min-height:34px;padding:.3rem .58rem}
-.score-toolbar button[aria-pressed=true]{border-color:#73dfd3;background:#1e4148;color:#d8fffa}
-.score-date-group button:first-child,.score-date-group button:nth-child(3){min-width:31px;font-size:1.1rem;line-height:1}
+.score-toolbar button,.score-settings button,.score-source button{border:1px solid #3a4e6a;background:#141e30;border-radius:7px;font-size:.82rem;min-height:34px;padding:.3rem .58rem}
+.score-date-group button[aria-pressed=true],.score-settings button[aria-pressed=true]{border-color:#73dfd3;background:#1e4148;color:#d8fffa}
 .score-date-label{display:flex;align-items:center;gap:.3rem;color:var(--muted);font-size:.79rem}
 .score-date-label input{padding:.27rem .35rem;min-height:34px;width:auto;max-width:10.2rem;margin:0}
-.score-filters{align-self:flex-end}
+.score-settings{display:grid;gap:.4rem;margin-top:1rem;padding-top:.75rem;border-top:1px solid #293951}
+.score-settings .findRow{margin:0}
 .score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.62rem;align-items:start}
 .desk-item{min-width:0}
 .desk-card{border:1px solid #2d3e58;background:#141f31;border-radius:9px;margin:0;overflow:hidden}
@@ -146,3 +146,8 @@ main,.topin{width:min(1190px,calc(100% - 32px))}
  .score-heading .eyebrow{font-size:.64rem}
 }
 @media(max-width:350px){.score-grid{grid-template-columns:1fr}}
+.matchdesk .desk-team .desk-market{display:grid;gap:.12rem;font-size:1rem;text-align:right;white-space:nowrap}
+.desk-market small{font-size:.64rem;font-weight:600;color:#adbed3}
+
+.score-date-shortcuts{display:flex;gap:.3rem;align-items:center}
+.score-date-shortcuts .score-date-arrow{min-width:44px;min-height:44px;padding:0 .35rem;font-size:1.18rem;line-height:1}

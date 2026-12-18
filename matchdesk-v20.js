@@ -9,6 +9,7 @@
  const captions={all:'Todos',live:'En vivo',final:'Finales',upcoming:'Próximos',fav:'Favoritos'};
  const order={live:0,upcoming:1,final:2,other:3};
  const nodes=new Map();
+ const lineNumber=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2});
  let request=0,flight=false,league='',day=today(),mode='all',events=[],auto=true,failed=false;
  function today(){
   const p=Object.fromEntries(yf.formatToParts(new Date()).map(x=>[x.type,x.value]));
@@ -18,6 +19,7 @@
  function el(t,s,c){const x=document.createElement(t);if(s!=null)x.textContent=s;if(c)x.className=c;return x;}
  function refreshLabel(){
   id('scoreInput').value=day;id('scoreToday').setAttribute('aria-pressed',String(day===today()));
+  id('scoreYesterday').setAttribute('aria-pressed',String(day===plus(today(),-1)));
   const name=label.format(new Date(day+'T12:00:00Z'));
   id('scoreDay').textContent=name[0].toUpperCase()+name.slice(1);
  }
@@ -66,9 +68,19 @@
  function showSync(){
   stamp.textContent=(failed?'Sin actualizar':last?'Actualizado '+new Date(last).toLocaleTimeString('es-DO',{timeZone:tz,hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})+' RD':'');
  }
+ function teamValue(phase,team,index,market){
+  if(phase==='live'||phase==='final')return el('strong',score(team),phase==='final'&&team.winner?'desk-winner':'');
+  const spreadRow=market?.favorite?team.homeAway===market.favorite:index===0;
+  const value=spreadRow?market?.spread:market?.total;
+  if(phase!=='upcoming'||value==null)return el('strong','–');
+  const label=spreadRow?'Hándicap':'Total';
+  const amount=el('strong',lineNumber.format(value).replace('-','−'),'desk-market');
+  amount.prepend(el('small',label));
+  return amount;
+ }
  function card(e){
   let k=nodes.get(String(e.id));
-  const p=phase(e),t=clubs(e),market=window.SilverScoreLine?.(e,league)||'';
+  const p=phase(e),t=clubs(e),market=p==='upcoming'?window.SilverScoreMarket?.(e,league):null;
   const sig=JSON.stringify([p,text(e),market,isFav(e),t.map(v=>[score(v),v.winner,v.team?.id,v.team?.logo,v.team?.displayName,v.records?.[0]?.summary])]);
   if(k?.sig===sig){k.data=e;return k.wrap}
   if(!k){
@@ -97,7 +109,7 @@
    const logo=el('b',abbr,'desk-monogram'),name=el('span',teams[i],'desk-team-name');
    const record=(x.records||[]).find(v=>v.type==='total'||v.name==='overall')?.summary;
    if(record)name.append(el('small',record));
-   row.append(logo,name,el('strong',p==='upcoming'||p==='other'?'–':score(x),p==='final'&&x.winner?'desk-winner':''));
+   row.append(logo,name,teamValue(p,x,i,market));
    if(/^https:\/\//.test(x.team?.logo)){
     const img=el('img');img.alt='';img.width=34;img.height=34;img.decoding='async';img.className='scoreLogo';
     img.onload=()=>logo.replaceWith(img);img.src=x.team.logo;
@@ -105,14 +117,7 @@
    lines.append(row);
   });
   k.body.replaceChildren(cap,lines);
-  const foot=el('span',null,'gameLine');
-  if(market&&market!=='Línea no disponible'){
-   const parts=market.split(' · ');
-   const src=parts.length>1&&!/^Total |^[A-Z]+ [−+]/.test(parts.at(-1))?parts.pop():'';
-   for(const part of parts)foot.append(el('span',part));
-   if(src)foot.append(el('small',src));
-  }else foot.append(el('span',market||'Ver ficha del partido'));
-  k.body.append(foot);return k.wrap;
+  return k.wrap;
  }
  function setStatus(){
   const got=events.length;
@@ -169,9 +174,10 @@
   if(next===day){refreshLabel();return}
   reset(()=>{day=next;mode='all'});
  }
+ id('scoreYesterday').onclick=()=>date(plus(today(),-1),false);
+ id('scoreToday').onclick=()=>date(today(),true);
  id('scoreBack').onclick=()=>date(plus(day,-1),false);
  id('scoreNext').onclick=()=>date(plus(day,1),false);
- id('scoreToday').onclick=()=>date(today(),true);
  id('scoreInput').onchange=()=>date(id('scoreInput').value,false);
  id('scoreRefresh').onclick=()=>load(true);
  for(const b of filters)b.onclick=()=>{mode=b.dataset.status;expanded=false;render()};
