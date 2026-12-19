@@ -17,9 +17,9 @@
  const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'));
  const element=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
  const makeLink=(text,href)=>{const a=element('a',text);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
- async function boundedHtml(response, max=2*1024*1024){
+ async function boundedBody(response, format=/^text\/html(?:;|$)/i, max=2*1024*1024){
   const type=response.headers.get('content-type')||'', size=Number(response.headers.get('content-length'));
-  if(!/^text\/html(?:;|$)/i.test(type)||size>max||!response.body)throw Error('Formato de noticias no admitido');
+  if(!format.test(type)||size>max||!response.body)throw Error('Formato de noticias no admitido');
   const reader=response.body.getReader(), decoder=new TextDecoder();
   let total=0, result='';
   try{
@@ -152,7 +152,7 @@
  let currentNews=[],currentWarning='',shownNews=10;
  const newsMore=by('news-more'),search=by('news-search');
  function storyCard(x,featured){
-  const card=element('article','','extra-card news-story'+(featured?' news-story-featured':'')+(!x.photo?' news-story-no-photo':''));
+  const card=element('article','','extra-card news-story'+(x.league==='lidom'?' news-story-lidom':'')+(featured?' news-story-featured':'')+(!x.photo?' news-story-no-photo':''));
   {
    const media=element('figure','','news-story-photo'),img=element('img'),fallback=leagueIllustration(x.league);
    const artwork=!x.photo||x.photo===fallback;
@@ -209,15 +209,50 @@
    u.search='';u.hash='';return u.href;
   }catch{return ''}
  }
+ const lidomRss='https://www.diariolibre.com/rss/deportes.xml';
+ function diarioUrl(raw,media=false){
+  try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+   if(media?(u.hostname!=='resources.diariolibre.com'||!u.pathname.startsWith('/images/')):(u.hostname!=='www.diariolibre.com'||!u.pathname.startsWith('/deportes/beisbol/')))return '';
+   u.hash='';u.search='';return u.href;
+  }catch{return ''}
+ }
+ function lidomRssEntries(xml){
+  const feed=new DOMParser().parseFromString(xml,'application/xml');
+  if(feed.querySelector('parsererror'))throw Error('RSS inválido');
+  const used=new Set(),found=[];
+  const teamTags=new Set(['tigres del licey','aguilas cibaenas','leones del escogido','gigantes del cibao','toros del este','estrellas orientales']);
+  for(const item of feed.querySelectorAll('channel > item')){
+   const field=k=>item.querySelector(k)?.textContent?.trim()||'';
+   const title=field('title'),url=diarioUrl(field('link')),time=Date.parse(field('pubDate'));
+   const tags=[...item.querySelectorAll('category')].map(x=>norm(x.textContent).trim().replace(/\s+/g,' '));
+   const local=tags.some(t=>/^(lidom|pelota (?:otono )?invernal|beisbol invernal)$/.test(t)||teamTags.has(t))||/\blidom\b/.test(norm(title));
+   if(!local||!title||!url||!Number.isFinite(time)||used.has(url))continue;
+   used.add(url);
+   const media=[...item.getElementsByTagNameNS('http://search.yahoo.com/mrss/','content')].filter(x=>x.getAttribute('medium')==='image');
+   const matched=media.find(x=>diarioUrl(x.getAttribute('url'),true));
+   const photo=matched?diarioUrl(matched.getAttribute('url'),true):'';
+   found.push({title,url,time,photo,league:'lidom',rumor:false,credit:photo?'Foto publicada por Diario Libre':'',publisher:'Diario Libre',lang:'es'});
+   if(found.length>=25)break;
+  }
+  return found;
+ }
  async function lidNews(){
   const l='lidom';if(newsFlight.has(l))return newsFlight.get(l);
   const task=(async()=>{
+   try{
+    const response=await fetch(lidomRss,{credentials:'omit',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error('RSS no disponible');
+    const items=lidomRssEntries(await boundedBody(response,/^(?:text\/xml|application\/(?:rss\+xml|xml))(?:;|$)/i));
+    if(items.some(x=>Date.now()-x.time<36*3600000&&x.time<=Date.now()+300000)){
+     newsCache.set(l,{entries:items,at:Date.now()});return items;
+    }
+   }catch{}
    const found=[],used=new Set();
    const sources=['https://lidom.com/seccion/lidom.html','https://lidom.com/ultimas-noticias.html','https://lidom.com/seccion/equipos.html'];
    const pages=await Promise.allSettled(sources.map(async url=>{
     const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(5500)});
     if(!r.ok)throw Error('No hay portada');
-    return boundedHtml(r);
+    return boundedBody(r);
    }));
    for(const result of pages){
     if(result.status!=='fulfilled')continue;
@@ -226,7 +261,8 @@
      const url=lidUrl(a.getAttribute('href')),article=a.closest('article'),image=article?.querySelector('amp-img,figure img,img[src]'),src=image?.getAttribute('data-src')||image?.getAttribute('src'),pic=src&&lidUrl(src,true);
      const title=(a.getAttribute('title')||article?.querySelector('h2,h3,h4')?.textContent||a.textContent||'').trim().slice(0,190);
      if(!url||!title||used.has(url))continue;used.add(url);
-     found.push({title,url,photo:pic||'liga-lidom.png',time:Date.parse(article?.querySelector('time[datetime]')?.getAttribute('datetime')||''),league:l,rumor:false,credit:pic?'LIDOM':'',lang:'es'});
+     const sameImage=pic&&!/gemini|generat(?:ed|ion)|chatgpt/i.test(pic)&&norm(image.getAttribute('alt')).trim()===norm(title).trim();
+     found.push({title,url,photo:sameImage?pic:'',time:Date.parse(article?.querySelector('time[datetime]')?.getAttribute('datetime')||''),league:l,rumor:false,credit:sameImage?'LIDOM':'',publisher:'LIDOM',lang:'es'});
      if(found.length>=45)break;
     }
     if(found.length>=45)break;
@@ -263,7 +299,7 @@
     if(item.credit&&!image.classList.contains('news-image-fallback'))photoBox.append(element('span',item.credit,'league-cover-credit'));
     const link=makeLink(item.title,item.url);link.lang=item.lang;title.replaceChildren(link);
     by('news-cover-label').textContent=l.toUpperCase()+(item.video?' · VIDEO':item.rumor?' · REPORTE':' · NOTICIA DESTACADA');
-    source.textContent=(dayFmt.format(item.time)===day?'Hoy · ':'Última disponible · ')+newsFmt.format(item.time)+' RD';
+    source.textContent=(dayFmt.format(item.time)===day?'Hoy · ':'Última disponible · ')+newsFmt.format(item.time)+' RD'+(item.publisher?' · '+item.publisher:'');
     const more=by('news-cover-more');
     more.href='#noticias-'+l;
     more.textContent=l==='lidom'?'Ver noticias de LIDOM':'Ver noticias de '+l.toUpperCase();
