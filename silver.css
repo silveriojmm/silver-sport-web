@@ -134,3 +134,12 @@ body{padding-bottom:170px}.dock{display:flex;position:fixed;bottom:0;left:0;righ
 .score-recap-play span{display:block;background:#0d2136;color:#e7f7ff;padding:.65rem .85rem}
 .score-recap:has(details[open]) .score-recap-play img{display:none}
 .score-recap-archive{display:inline-block;margin-top:.38rem;font-size:.9rem}
+
+.forecast-hit-rate{display:inline-flex;align-items:center;gap:.34rem;white-space:nowrap}
+.forecast-hit-dot{display:inline-block;width:.75rem;height:.75rem;flex:none;border-radius:50%;box-shadow:0 0 0 1px #ffffff40 inset}
+.forecast-hit-dot[data-hit-band="red"]{background:#ff6579}
+.forecast-hit-dot[data-hit-band="yellow"]{background:#f8cd54}
+.forecast-hit-dot[data-hit-band="green"]{background:#58dc91}
+.forecast-pro-visuals{display:inline-flex;align-items:center;gap:.32rem;flex-wrap:nowrap;margin-inline-end:.35rem;vertical-align:middle}
+.forecast-pro-visuals .forecast-total-match,.forecast-pro-visuals .forecast-pro-team{display:inline-flex;align-items:center;gap:.22rem}
+.forecast-pro-visuals .forecast-pro-team{font-size:.75rem;white-space:nowrap}
