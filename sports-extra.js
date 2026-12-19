@@ -65,22 +65,6 @@
   }
   if(g.venue?.name)box.append(element('p',g.venue.name,'extra-meta'));
   if(!cancelled&&state==='Final'){
-   const line=g.linescore?.teams;
-   const statKeys=[['runs','C'],['hits','H'],['errors','E']];
-   if(line&&['away','home'].some(side=>statKeys.some(([k])=>Number.isInteger(line[side]?.[k])))){
-    const wrap=element('div','','extra-scroll'),table=element('table');
-    const caption=element('caption','Estadísticas · C: carreras, H: hits, E: errores','extra-meta');
-    const head=element('thead'),h=element('tr'),body=element('tbody');
-    for(const label of ['Equipo',...statKeys.map(([,v])=>v)]){const th=element('th',label);th.scope='col';h.append(th);}
-    head.append(h);
-    for(const side of ['away','home']){
-     const row=element('tr'),team=g.teams?.[side]?.team;
-     const th=element('th',lidomTeams[team?.id]||team?.name||'Equipo');th.scope='row';row.append(th);
-     for(const [k] of statKeys){const n=line[side]?.[k]??(k==='runs'?g.teams?.[side]?.score:null);row.append(element('td',Number.isInteger(n)?String(n):'–'));}
-     body.append(row);
-    }
-    table.append(caption,head,body);wrap.append(table);box.append(wrap);
-   }
    const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);
    if(recap)box.append(recap);
   }
