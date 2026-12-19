@@ -65,6 +65,22 @@
   }
   if(g.venue?.name)box.append(element('p',g.venue.name,'extra-meta'));
   if(!cancelled&&state==='Final'){
+   const line=g.linescore?.teams;
+   const statKeys=[['runs','C'],['hits','H'],['errors','E']];
+   if(line&&['away','home'].some(side=>statKeys.some(([k])=>Number.isInteger(line[side]?.[k])))){
+    const wrap=element('div','','extra-scroll'),table=element('table');
+    const caption=element('caption','Estadísticas · C: carreras, H: hits, E: errores','extra-meta');
+    const head=element('thead'),h=element('tr'),body=element('tbody');
+    for(const label of ['Equipo',...statKeys.map(([,v])=>v)]){const th=element('th',label);th.scope='col';h.append(th);}
+    head.append(h);
+    for(const side of ['away','home']){
+     const row=element('tr'),team=g.teams?.[side]?.team;
+     const th=element('th',lidomTeams[team?.id]||team?.name||'Equipo');th.scope='row';row.append(th);
+     for(const [k] of statKeys){const n=line[side]?.[k]??(k==='runs'?g.teams?.[side]?.score:null);row.append(element('td',Number.isInteger(n)?String(n):'–'));}
+     body.append(row);
+    }
+    table.append(caption,head,body);wrap.append(table);box.append(wrap);
+   }
    const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);
    if(recap)box.append(recap);
   }
@@ -295,13 +311,16 @@
   const note=failed?(entries.length?'No se actualizaron todas las ligas. Se muestran los titulares disponibles.':'No se pudieron cargar los titulares. Intenta con Actualizar.'):(e==='en'&&selection==='lidom'?'LIDOM se publica en español.':'');
   renderNews(entries,note);
  }
- let wasLidomHome=home(),followLidomYesterday=wasLidomHome;
- day.value=wasLidomHome?shift(today(),-1):today();
+ const lidomView=()=>home()?'home':active('lidom')?'league':'';
+ const yesterday=()=>shift(today(),-1);
+ let previousLidomView=lidomView(),followLidomYesterday=true;
+ const defaultLidomDate=()=>{followLidomYesterday=true;day.value=yesterday();};
+ defaultLidomDate();
  const selectLidomDate=()=>{followLidomYesterday=false;loadLidom()};
  day.addEventListener('change',selectLidomDate);
  by('lidom-date').addEventListener('submit',e=>{e.preventDefault();selectLidomDate()});
  by('lidom-today').onclick=()=>{day.value=today();selectLidomDate()};
- by('lidom-yesterday').onclick=()=>{followLidomYesterday=home();day.value=shift(today(),-1);loadLidom()};
+ by('lidom-yesterday').onclick=()=>{defaultLidomDate();loadLidom()};
  for(const [control,offset] of [['lidom-back',-1],['lidom-next',1]])by(control).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),offset);selectLidomDate()};
  language.onchange=()=>{
   edition=language.value==='en'?'en':'es';
@@ -317,12 +336,10 @@
  newsMore.onclick=()=>{shownNews+=10;renderNews()};
  by('news-refresh').onclick=()=>loadNews(true);
  const route=()=>{
-  const onHome=home();
-  if(onHome!==wasLidomHome){
-   wasLidomHome=onHome;followLidomYesterday=onHome;
-   day.value=onHome?shift(today(),-1):today();
-  }
-  if(active('lidom')||onHome)loadLidom();
+  const view=lidomView();
+  if(view&&view!==previousLidomView)defaultLidomDate();
+  previousLidomView=view;
+  if(view)loadLidom();
   const selected=location.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();
@@ -332,7 +349,7 @@
  setInterval(()=>{if(!document.hidden&&coverLeague())cover()},180000);
  const refreshLidom=()=>{
   if(document.hidden||!(active('lidom')||home()))return;
-  if(followLidomYesterday&&day.value!==shift(today(),-1)){day.value=shift(today(),-1);loadLidom();return;}
+  if(followLidomYesterday&&day.value!==yesterday()){defaultLidomDate();loadLidom();return;}
   if(live||day.value===today())loadLidom(true);
  };
  setInterval(refreshLidom,30000);
