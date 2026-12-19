@@ -191,8 +191,8 @@
   }).finally(()=>newsFlight.delete(key));
   newsFlight.set(key,task);return task
  }
- let coverSeq=0,coverStory='';
- const coverLeague=()=>{const key=location.hash.slice(1);return ['nba','mlb','nhl','lidom'].includes(key)?key:(key==='inicio'?'nba':'');};
+ let coverSeq=0,coverStory='',coverDate='';
+ const coverLeague=()=>{const key=location.hash.slice(1);return ['nba','mlb','nhl','lidom'].includes(key)?key:(!key||key==='inicio'?'nba':'');};
  const lidArticle='https://lidom.com/estrellas-orientales/estrellas-vencen-4-1-a-aguilas-y-reducen-a-tres-su-numero-magico-para-ganar-la-serie-regular-103699.html';
  const lidImage='https://lidom.com/media/uploads/2026/12/Oscar-de-la-Cruz_-vs-Aguilas.-vencieron-4-1_2026-12-15-at-9.50.44-PM_Cedida-por-Aguilas-Cibaenas-OG.jpg';
  const lidSeed={title:'Estrellas vencen 4-1 a las Águilas y se acercan al primer lugar',url:lidArticle,time:Date.parse('2026-12-15T22:47:32-03:00'),photo:lidImage,league:'lidom',rumor:false,credit:'Cedida por Águilas Cibaeñas · LIDOM',lang:'es',sample:true};
@@ -240,30 +240,35 @@
    try{entries=await (l==='lidom'?lidNews():fetchNews(l));}catch{}
   }
   if(seq!==coverSeq||coverLeague()!==l)return;
-  const recent=entries.filter(x=>x.photo&&(l==='lidom'||(Number.isFinite(x.time)&&Date.now()-x.time<7*86400000&&x.time<=Date.now()+300000)));
-  const candidates=[...recent].sort((a,b)=>Number(a.photo==='liga-lidom.png')-Number(b.photo==='liga-lidom.png')||Number(!!a.video)-Number(!!b.video)||Number(a.rumor)-Number(b.rumor)||(b.time||0)-(a.time||0));
-  if(l==='lidom'&&Date.now()-lidSeed.time<7*86400000)candidates.push(lidSeed);
+  const day=today(), now=Date.now();
+  const candidates=entries.filter(x=>Number.isFinite(x.time)&&now-x.time<7*86400000&&x.time<=now+300000)
+   .sort((a,b)=>Number(dayFmt.format(b.time)===day)-Number(dayFmt.format(a.time)===day)||b.time-a.time);
   const fresh=candidates[0];
-  if(!fresh){box.hidden=true;title.replaceChildren();coverStory='';return;}
-  if(coverStory===fresh.url&&!box.hidden)return;
+  if(!fresh){box.hidden=true;title.replaceChildren();coverStory='';coverDate='';return;}
+  if(coverStory===fresh.url&&coverDate===day&&!box.hidden)return;
   function display(index){
    if(seq!==coverSeq||coverLeague()!==l)return;
    const item=candidates[index];if(!item){box.hidden=true;title.replaceChildren();coverStory='';return;}
    const image=element('img');image.alt='';image.decoding='async';image.referrerPolicy='no-referrer';if(item.photo===leagueIllustration(l))image.classList.add('news-image-fallback');
    image.addEventListener('load',()=>{
     if(seq!==coverSeq||coverLeague()!==l)return;
-    coverStory=item.url;photoBox.replaceChildren(image);
-    if(item.credit)photoBox.append(element('span',item.credit,'league-cover-credit'));
+    coverStory=item.url;coverDate=day;photoBox.replaceChildren(image);
+    if(item.credit&&!image.classList.contains('news-image-fallback'))photoBox.append(element('span',item.credit,'league-cover-credit'));
     const link=makeLink(item.title,item.url);link.lang=item.lang;title.replaceChildren(link);
     by('news-cover-label').textContent=l.toUpperCase()+(item.video?' · VIDEO':item.rumor?' · REPORTE':' · NOTICIA DESTACADA');
-    source.textContent=Number.isFinite(item.time)?newsFmt.format(item.time)+' RD':l==='lidom'?(item.sample?'Archivo de LIDOM':'Noticia oficial de LIDOM'):'';
+    source.textContent=(dayFmt.format(item.time)===day?'Hoy · ':'Última disponible · ')+newsFmt.format(item.time)+' RD';
     const more=by('news-cover-more');
     more.href='#noticias-'+l;
     more.textContent=l==='lidom'?'Ver noticias de LIDOM':'Ver noticias de '+l.toUpperCase();
     more.removeAttribute('target');more.removeAttribute('rel');
     photoBox.hidden=false;box.hidden=false;
    },{once:true});
-   image.addEventListener('error',()=>display(index+1),{once:true});image.src=item.photo;
+   const fallback=leagueIllustration(l);
+   if(!item.photo)image.classList.add('news-image-fallback');
+   image.addEventListener('error',()=>{
+    if(item.photo&&item.photo!==fallback){image.classList.add('news-image-fallback');image.addEventListener('error',()=>display(index+1),{once:true});image.src=fallback;}
+    else display(index+1);
+   },{once:true});image.src=item.photo||fallback;
   }
   display(0);
  }
