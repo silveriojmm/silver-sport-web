@@ -7,6 +7,7 @@
  const calendar=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit',day:'2-digit'});
  const nice=new Intl.DateTimeFormat('es-DO',{timeZone:'America/Santo_Domingo',weekday:'long',day:'numeric',month:'long'});
  const sources={
+  "2026-12-18":{"WAS:NYK": {"id": "IjUpicKKg2U", "source": "NBA", "embed": true}, "MIN:LAL": {"id": "Rw7leM81txk", "source": "NBA", "embed": true}, "SAS:CHI": {"id": "fDm9HPvflnI", "source": "NBA", "embed": true}, "CHA:OKC": {"id": "QXR35hKqJG0", "source": "NBA", "embed": true}, "MIA:LAC": {"id": "tHjn2MHZifU", "source": "NBA", "embed": true}, "BOS:UTA": {"id": "WOGOX8_ptj4", "source": "NBA", "embed": true}, "BKN:ORL": {"id": "58Fg6Oc-0W0", "source": "NBA", "embed": true}, "DET:CLE": {"id": "qX1Sp_OWk5c", "source": "NBA", "embed": true}, "TOR:GSW": {"id": "swuqokC3rlc", "source": "NBA", "embed": true}, "MEM:HOU": {"id": "Jk4svU6SwFE", "source": "NBA", "embed": true}, "MIL:PHX": {"id": "zdv4bOtKs5w", "source": "NBA", "embed": true}, "NOP:SAC": {"id": "XzUtZmJJd64", "source": "NBA", "embed": true}},
   '2026-12-17':{
    'IND:POR':{id:'bdazrhVXeus',source:'Portland Trail Blazers',embed:true},
    'PHI:DAL':{id:'jljFgbMvaeo',source:'ESPN Deportes',embed:true},
@@ -14,6 +15,7 @@
   }
  };
  const recorded={
+  "2026-12-18":[{"away": "Thunder", "home": "Hornets", "awayId": "OKC", "homeId": "CHA", "awayScore": "109", "homeScore": "121", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/okc.png", "https://a.espncdn.com/i/teamlogos/nba/500/cha.png"]}, {"away": "Clippers", "home": "Heat", "awayId": "LAC", "homeId": "MIA", "awayScore": "106", "homeScore": "117", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/lac.png", "https://a.espncdn.com/i/teamlogos/nba/500/mia.png"]}, {"away": "Knicks", "home": "Wizards", "awayId": "NYK", "homeId": "WAS", "awayScore": "105", "homeScore": "108", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/ny.png", "https://a.espncdn.com/i/teamlogos/nba/500/was.png"]}, {"away": "Jazz", "home": "Celtics", "awayId": "UTA", "homeId": "BOS", "awayScore": "129", "homeScore": "144", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/utah.png", "https://a.espncdn.com/i/teamlogos/nba/500/bos.png"]}, {"away": "Magic", "home": "Nets", "awayId": "ORL", "homeId": "BKN", "awayScore": "101", "homeScore": "97", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/orl.png", "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png"]}, {"away": "Cavaliers", "home": "Pistons", "awayId": "CLE", "homeId": "DET", "awayScore": "109", "homeScore": "118", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/cle.png", "https://a.espncdn.com/i/teamlogos/nba/500/det.png"]}, {"away": "Warriors", "home": "Raptors", "awayId": "GSW", "homeId": "TOR", "awayScore": "112", "homeScore": "115", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/gs.png", "https://a.espncdn.com/i/teamlogos/nba/500/tor.png"]}, {"away": "Rockets", "home": "Grizzlies", "awayId": "HOU", "homeId": "MEM", "awayScore": "131", "homeScore": "104", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/hou.png", "https://a.espncdn.com/i/teamlogos/nba/500/mem.png"]}, {"away": "Suns", "home": "Bucks", "awayId": "PHX", "homeId": "MIL", "awayScore": "119", "homeScore": "113", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/phx.png", "https://a.espncdn.com/i/teamlogos/nba/500/mil.png"]}, {"away": "Lakers", "home": "Timberwolves", "awayId": "LAL", "homeId": "MIN", "awayScore": "131", "homeScore": "116", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/lal.png", "https://a.espncdn.com/i/teamlogos/nba/500/min.png"]}, {"away": "Kings", "home": "Pelicans", "awayId": "SAC", "homeId": "NOP", "awayScore": "123", "homeScore": "112", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/sac.png", "https://a.espncdn.com/i/teamlogos/nba/500/no.png"]}, {"away": "Bulls", "home": "Spurs", "awayId": "CHI", "homeId": "SAS", "awayScore": "111", "homeScore": "107", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/chi.png", "https://a.espncdn.com/i/teamlogos/nba/500/sa.png"]}],
   '2026-12-17':[
    {away:'Trail Blazers',home:'Pacers',awayId:'POR',homeId:'IND',awayScore:'108',homeScore:'100',final:true},
    {away:'Mavericks',home:'76ers',awayId:'DAL',homeId:'PHI',awayScore:'108',homeScore:'111',final:true},
@@ -61,6 +63,7 @@
   const title=game.final&&/^\d+$/.test(game.awayScore)&&/^\d+$/.test(game.homeScore)
    ?game.away+' '+game.awayScore+'–'+game.homeScore+' '+game.home :game.away+' vs. '+game.home;
   content.append(el('p',game.final?'NBA · Final':'NBA · Pendiente','media-kicker'),el('h3',title));
+  if(game.logos){const logos=el('div',null,'media-recap-logos');for(const logo of game.logos){const img=el('img');img.src=logo;img.alt='';img.width=31;img.height=31;logos.append(img);}content.append(logos);}
   if(source){
    content.append(el('p',source.source,'media-date'));
    if(source.embed){
@@ -70,14 +73,15 @@
    const link=el('a','Ver en YouTube ↗');
    link.href='https://www.youtube.com/watch?v='+source.id;link.target='_blank';link.rel='noopener noreferrer';
    if(source.embed){link.dataset.youtubeFallback='';link.hidden=true;}
+   else card.style.order='1';
    content.append(link);
-  }else content.append(el('p',game.final?'Sin resumen de YouTube confirmado para este juego.':'El resumen se publica después del partido.','extra-note'));
+  }else{card.style.order='2';content.append(el('p',game.final?'Sin resumen de YouTube confirmado para este juego.':'El resumen se publica después del partido.','extra-note'));}
   card.append(content);
   return card;
  }
  async function load(){
   const date=input.value;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today())return;
+  if(section.hidden||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
   const seq=++generation;
   document.dispatchEvent(new Event('silver-media-date'));
   list.replaceChildren();document.dispatchEvent(new Event('silver-media-ready'));status.textContent='Buscando partidos…';
@@ -85,7 +89,9 @@
    const games=await gamesOn(date);if(seq!==generation)return;
    const clips=sources[date]||{};
    let count=0;
-   for(const game of games){
+   const prioritized=[...games].sort((a,b)=>rank(b)-rank(a));
+   function rank(g){const clip=clips[g.homeId+':'+g.awayId];return clip?.embed?2:clip?.id?1:0;}
+   for(const game of prioritized){
     const source=clips[game.homeId+':'+game.awayId];
     if(source?.embed)count++;
     list.append(makeCard(game,source));
@@ -97,12 +103,9 @@
     :name+' · No hay partidos registrados.';
   }catch{if(seq===generation)status.textContent='No se pudo consultar esa fecha. Prueba otra vez.';}
  }
- function go(date){input.max=today();input.value=date;load();}
  document.addEventListener('silver-media-league',event=>{
   section.hidden=event.detail!=='nba';if(section.hidden){generation++;return;}
-  go(input.value||yesterday());
+  load();
  });
  input.addEventListener('change',load);
- document.getElementById('media-yesterday').onclick=()=>go(yesterday());
- document.getElementById('media-today').onclick=()=>go(today());
 })();

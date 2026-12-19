@@ -6,6 +6,32 @@
  const filters=[...panel.querySelectorAll('[data-media-filter]')];
  const cards=[...panel.querySelectorAll('[data-media-league]')];
  const empty=panel.querySelector('#media-empty');
+ const dateInput=panel.querySelector('#media-nba-date');
+ const timezone=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit',day:'2-digit'});
+ function today(){
+  const v=Object.fromEntries(timezone.formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return [v.year,v.month,v.day].join('-');
+ }
+ function offset(date,days){
+  const v=new Date(date+'T12:00:00Z');
+  if(Number.isNaN(v.valueOf()))return today();
+  v.setUTCDate(v.getUTCDate()+days);return v.toISOString().slice(0,10);
+ }
+ let league='nba';
+ function syncArchive(){
+  const date=dateInput?.value;
+  let count=0;
+  for(const card of cards){
+   card.hidden=card.dataset.mediaLeague!==league||card.dataset.recapDate!==date;
+   if(!card.hidden)count++;
+  }
+  empty.hidden=league==='nba'||count>0;
+  syncPlayers();
+ }
+ function go(date){
+  dateInput.value=date;
+  dateInput.dispatchEvent(new Event('change'));
+ }
  const youtube='https://www.youtube.com';
  const players=new Map();
  let apiPromise=null;
@@ -25,6 +51,9 @@
  function removePlayer(slot,state){
   players.delete(slot);
   clearTimeout(state.timer);
+  clearTimeout(state.readyTimer);
+  state.label?.remove();
+  slot.hidden=false;
   if(state.fallback)state.fallback.hidden=true;
   try{state.player?.destroy();}finally{slot.replaceChildren();}
  }
@@ -32,10 +61,35 @@
   const id=slot.dataset.mediaVideo;
   if(!/^[-_A-Za-z0-9]{11}$/.test(id))return;
   const frame=document.createElement('iframe');
-  const fallback=slot.closest('article').querySelector('[data-youtube-fallback]');
-  const state={player:null,timer:null,fallback};
+  const card=slot.closest('article');
+  const featuredCard=Boolean(card.dataset.featuredLeague);
+  const fallback=featuredCard?null:card.querySelector('[data-youtube-fallback]');
+  const label=document.createElement('p');
+  label.className='media-preview-label';
+  label.textContent='Vista previa';
+  slot.before(label);
+  slot.hidden=false;
+  const state={player:null,timer:null,readyTimer:null,fallback,label};
   players.set(slot,state);
   function setFallback(visible){if(players.get(slot)===state&&fallback)fallback.hidden=!visible;}
+  function useLink(){
+   if(players.get(slot)!==state)return;
+   clearTimeout(state.readyTimer);
+   clearTimeout(state.timer);
+   if(featuredCard){
+    card.dataset.previewUnavailable='true';
+    syncFeatured();
+    return;
+   }
+   setFallback(true);
+   card.style.order='1';
+   label.hidden=true;
+   slot.hidden=true;
+   try{state.player?.destroy();}catch{}
+   slot.replaceChildren();
+  }
+  state.readyTimer=setTimeout(useLink,15000);
+  frame.addEventListener('error',useLink,{once:true});
   const url=new URL('/embed/'+id,youtube);
   url.search=new URLSearchParams({enablejsapi:'1',origin:location.origin,playsinline:'1',autoplay:'0',rel:'0'});
   frame.src=url.href;frame.width=720;frame.height=405;
@@ -46,48 +100,53 @@
   youtubeApi().then(YT=>{
    if(players.get(slot)!==state)return;
    state.player=new YT.Player(frame,{events:{
+    onReady:()=>clearTimeout(state.readyTimer),
     onStateChange:({data})=>{
      clearTimeout(state.timer);
      if(data===1){
       setFallback(false);
       for(const other of players.values())if(other!==state&&other.player?.getPlayerState?.()===1)other.player.pauseVideo();
      }else if(data===3){
-      state.timer=setTimeout(()=>setFallback(true),9000);
+      state.timer=setTimeout(useLink,12000);
      }
     },
-    onError:()=>{
-     clearTimeout(state.timer);
-     setFallback(true);
-     if(players.get(slot)===state)slot.replaceChildren();
-    }
+    onError:useLink
    }});
   }).catch(()=>{/* El botón nativo no depende de la API de control. */});
  }
  function syncPlayers(){
   const visible=[panel,featured].filter(root=>!root.hidden);
-  const slots=new Set(visible.flatMap(root=>[...root.querySelectorAll('[data-media-video]')].filter(slot=>!slot.closest('[hidden]'))));
+  const slots=new Set(visible.flatMap(root=>[...root.querySelectorAll('[data-media-video]')].filter(slot=>!slot.parentElement.closest('[hidden]'))));
   for(const [slot,state] of players)if(!slots.has(slot))removePlayer(slot,state);
   for(const slot of slots)if(!players.has(slot))mountPlayer(slot);
  }
  function syncFeatured(){
   const page=location.hash.slice(1);
   const home=page==='inicio';
-  featured.hidden=!home&&!['nba','lidom'].includes(page);
-  for(const card of featuredCards)card.hidden=!home&&card.dataset.featuredLeague!==page;
+  for(const card of featuredCards)card.hidden=(!home&&card.dataset.featuredLeague!==page)||card.dataset.previewUnavailable==='true';
+  featured.hidden=(!home&&!['nba','lidom'].includes(page))||featuredCards.every(card=>card.hidden);
   syncPlayers();
  }
- function filter(league){
-  let shown=0;
+ function filter(next){
+  league=next;
   for(const button of filters)button.setAttribute('aria-pressed',String(button.dataset.mediaFilter===league));
-  for(const card of cards){card.hidden=league!=='all'&&card.dataset.mediaLeague!==league;if(!card.hidden)shown++;}
-  empty.hidden=shown>0||league==='nba';
+  syncArchive();
   document.dispatchEvent(new CustomEvent('silver-media-league',{detail:league}));
-  syncPlayers();
  }
  document.addEventListener('silver-media-date',syncPlayers);
  document.addEventListener('silver-media-ready',syncPlayers);
+ const params=new URLSearchParams(location.search);
+ if(dateInput){
+  const requested=params.get('fecha')||'';
+  dateInput.value=/^\d{4}-\d{2}-\d{2}$/.test(requested)&&Number.isFinite(new Date(requested+'T12:00:00Z').valueOf())?requested:offset(today(),-1);
+  dateInput.addEventListener('change',syncArchive);
+  panel.querySelector('#media-yesterday').onclick=()=>go(offset(today(),-1));
+  panel.querySelector('#media-today').onclick=()=>go(today());
+  panel.querySelector('#media-prev-day').onclick=()=>go(offset(dateInput.value||today(),-1));
+  panel.querySelector('#media-next-day').onclick=()=>go(offset(dateInput.value||today(),1));
+ }
  filters.forEach(button=>button.addEventListener('click',()=>filter(button.dataset.mediaFilter)));
- const requestedLeague=new URLSearchParams(location.search).get('liga');
+ const requestedLeague=params.get('liga');
  filter(filters.some(button=>button.dataset.mediaFilter===requestedLeague)?requestedLeague:'nba');
  window.addEventListener('hashchange',syncFeatured);
  document.addEventListener('silver-view',syncFeatured);

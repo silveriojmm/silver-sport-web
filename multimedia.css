@@ -37,3 +37,6 @@
 #media-featured{margin:1rem 0}#media-featured h2{margin:0 0 .55rem}.media-featured-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}#media-featured .media-player iframe{max-width:38rem}
 
 .media-player:empty{display:none}
+
+.media-preview-label{grid-column:1/-1;margin:.7rem 1rem 0;color:var(--text,#e7efff);font-size:.82rem;font-weight:700}
+.media-preview-label[hidden],.media-player[hidden],[data-youtube-fallback][hidden]{display:none!important}
