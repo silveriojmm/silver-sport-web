@@ -115,3 +115,22 @@ body{padding-bottom:170px}.dock{display:flex;position:fixed;bottom:0;left:0;righ
 .sports-nav .nav-silver-ai{color:#73f2f1;border:1px solid #276374}
 .analysis-chat>summary .eyebrow{margin-left:.45rem;display:inline-block;font-size:.7rem}
 @media(max-width:420px){.sports-nav .homeLink{display:none}.sports-nav a.nav-silver-ai{padding-inline:.31rem}}
+
+/* Ficha de jugadores: el nombre no flota sobre las estadísticas al deslizar. */
+.gameSheet .statsWrap-players tr>:first-child{position:static;min-width:9rem}
+.ficha-player-link{text-decoration:none}
+.playerHistory .playerHero{position:relative}
+.playerHero .playerHeroInfo{align-self:stretch;isolation:isolate;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.playerHeroInfo>.playerHeroClubMark{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:.2rem .5rem;object-fit:contain;object-position:right center;opacity:.25;z-index:-1;pointer-events:none}.playerHeroTitle h2{text-shadow:0 2px 5px #071321,0 0 11px #071321}
+.playerHero .playerHeroInfo,.playerHero .playerHeroPoster{position:relative;z-index:1}
+.score-recap{text-align:start;margin:.8rem 0;padding:.8rem .85rem}
+.score-recap h3,#gameContent .score-recap h3{margin:.15rem 0 .5rem;font-size:1rem}
+.score-recap summary{cursor:pointer;color:var(--cyan);font-weight:700;padding:.35rem 0}
+.score-recap a{color:var(--cyan)}
+.score-recap .media-player{margin:.55rem 0}
+
+.score-recap .score-recap-play{display:block;padding:0;width:min(100%,38rem);position:relative;border-radius:.65rem;overflow:hidden;background:#091525;text-align:center;list-style:none}
+.score-recap-play::-webkit-details-marker{display:none}
+.score-recap-play img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.score-recap-play span{display:block;background:#0d2136;color:#e7f7ff;padding:.65rem .85rem}
+.score-recap:has(details[open]) .score-recap-play img{display:none}
+.score-recap-archive{display:inline-block;margin-top:.38rem;font-size:.9rem}

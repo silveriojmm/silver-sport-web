@@ -14,6 +14,8 @@
    'DEN:ATL':{id:'Afk2edhAvBk',source:'NBA',embed:false}
   }
  };
+ const code=value=>({GS:'GSW',NY:'NYK',NO:'NOP',SA:'SAS',UTAH:'UTA',WSH:'WAS',PHO:'PHX'}[String(value).toUpperCase()]||String(value).toUpperCase());
+ window.SilverNBARecap=(date,home,away)=>{const clips=sources[date];if(!clips)return null;const h=code(home),a=code(away);return clips[h+':'+a]||clips[a+':'+h]||null;};
  const recorded={
   "2026-12-18":[{"away": "Thunder", "home": "Hornets", "awayId": "OKC", "homeId": "CHA", "awayScore": "109", "homeScore": "121", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/okc.png", "https://a.espncdn.com/i/teamlogos/nba/500/cha.png"]}, {"away": "Clippers", "home": "Heat", "awayId": "LAC", "homeId": "MIA", "awayScore": "106", "homeScore": "117", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/lac.png", "https://a.espncdn.com/i/teamlogos/nba/500/mia.png"]}, {"away": "Knicks", "home": "Wizards", "awayId": "NYK", "homeId": "WAS", "awayScore": "105", "homeScore": "108", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/ny.png", "https://a.espncdn.com/i/teamlogos/nba/500/was.png"]}, {"away": "Jazz", "home": "Celtics", "awayId": "UTA", "homeId": "BOS", "awayScore": "129", "homeScore": "144", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/utah.png", "https://a.espncdn.com/i/teamlogos/nba/500/bos.png"]}, {"away": "Magic", "home": "Nets", "awayId": "ORL", "homeId": "BKN", "awayScore": "101", "homeScore": "97", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/orl.png", "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png"]}, {"away": "Cavaliers", "home": "Pistons", "awayId": "CLE", "homeId": "DET", "awayScore": "109", "homeScore": "118", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/cle.png", "https://a.espncdn.com/i/teamlogos/nba/500/det.png"]}, {"away": "Warriors", "home": "Raptors", "awayId": "GSW", "homeId": "TOR", "awayScore": "112", "homeScore": "115", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/gs.png", "https://a.espncdn.com/i/teamlogos/nba/500/tor.png"]}, {"away": "Rockets", "home": "Grizzlies", "awayId": "HOU", "homeId": "MEM", "awayScore": "131", "homeScore": "104", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/hou.png", "https://a.espncdn.com/i/teamlogos/nba/500/mem.png"]}, {"away": "Suns", "home": "Bucks", "awayId": "PHX", "homeId": "MIL", "awayScore": "119", "homeScore": "113", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/phx.png", "https://a.espncdn.com/i/teamlogos/nba/500/mil.png"]}, {"away": "Lakers", "home": "Timberwolves", "awayId": "LAL", "homeId": "MIN", "awayScore": "131", "homeScore": "116", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/lal.png", "https://a.espncdn.com/i/teamlogos/nba/500/min.png"]}, {"away": "Kings", "home": "Pelicans", "awayId": "SAC", "homeId": "NOP", "awayScore": "123", "homeScore": "112", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/sac.png", "https://a.espncdn.com/i/teamlogos/nba/500/no.png"]}, {"away": "Bulls", "home": "Spurs", "awayId": "CHI", "homeId": "SAS", "awayScore": "111", "homeScore": "107", "final": true, "logos": ["https://a.espncdn.com/i/teamlogos/nba/500/chi.png", "https://a.espncdn.com/i/teamlogos/nba/500/sa.png"]}],
   '2026-12-17':[
@@ -87,12 +89,11 @@
   list.replaceChildren();document.dispatchEvent(new Event('silver-media-ready'));status.textContent='Buscando partidos…';
   try{
    const games=await gamesOn(date);if(seq!==generation)return;
-   const clips=sources[date]||{};
    let count=0;
    const prioritized=[...games].sort((a,b)=>rank(b)-rank(a));
-   function rank(g){const clip=clips[g.homeId+':'+g.awayId];return clip?.embed?2:clip?.id?1:0;}
+   function rank(g){const clip=window.SilverNBARecap(date,g.homeId,g.awayId);return clip?.embed?2:clip?.id?1:0;}
    for(const game of prioritized){
-    const source=clips[game.homeId+':'+game.awayId];
+    const source=window.SilverNBARecap(date,game.homeId,game.awayId);
     if(source?.embed)count++;
     list.append(makeCard(game,source));
    }

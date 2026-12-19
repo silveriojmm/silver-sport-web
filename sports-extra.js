@@ -64,6 +64,10 @@
    row.append(clubBadge(t?.team,'Equipo pendiente'),element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));box.append(row);
   }
   if(g.venue?.name)box.append(element('p',g.venue.name,'extra-meta'));
+  if(!cancelled&&state==='Final'){
+   const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);
+   if(recap)box.append(recap);
+  }
   return box
  }
  async function standings(year){
@@ -97,7 +101,10 @@
    if(!Array.isArray(data.dates))throw Error('No schedule');
    const list=data.dates.filter(x=>x.date===d).flatMap(x=>x.games||[]);
    live=list.some(g=>g.status?.abstractGameState==='Live');
-   games.replaceChildren(...list.map(gameCard));status.textContent=list.length?'':'No hay juegos programados para esta fecha.';
+   const openRecaps=new Set([...games.querySelectorAll('details[open]')].map(x=>x.querySelector('[data-media-video]')?.dataset.mediaVideo));
+   // Keep any player already open intact while the same final cards stay in view.
+   if(!poll||!openRecaps.size){games.replaceChildren(...list.map(gameCard));document.dispatchEvent(new Event('silver-media-ready'));}
+   status.textContent=list.length?'':'No hay juegos programados para esta fecha.';
   }catch{if(seq===lidomSeq)status.textContent=games.childElementCount?'No se actualizó. Se muestran los últimos marcadores disponibles.':'No se pudieron cargar los juegos. Cambia la fecha o toca Hoy para reintentar.'}
  }
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

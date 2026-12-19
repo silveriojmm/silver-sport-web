@@ -32,6 +32,30 @@
   dateInput.value=date;
   dateInput.dispatchEvent(new Event('change'));
  }
+ const gameDate=value=>{const iso=String(value||'');if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+  const time=Date.parse(iso);if(!Number.isFinite(time))return '';
+  const v=Object.fromEntries(timezone.formatToParts(time).map(x=>[x.type,x.value]));return [v.year,v.month,v.day].join('-');};
+ window.SilverGameRecap=(league,when,home,away)=>{
+  const date=gameDate(when);if(!date)return null;
+  const found=league==='lidom'&&cards.find(x=>x.dataset.mediaLeague===league&&x.dataset.recapDate===date&&((x.dataset.home===String(home)&&x.dataset.away===String(away))||(x.dataset.home===String(away)&&x.dataset.away===String(home))));
+  const code=found&&found.querySelector('[data-media-video]')?.dataset.mediaVideo;
+  const clip=league==='nba'?window.SilverNBARecap?.(date,home,away):code?{id:code,embed:true}:null;
+  if(!clip||!/^[-_A-Za-z0-9]{11}$/.test(clip.id))return null;
+  const card=document.createElement('article');card.className='media-card score-recap';
+  const heading=document.createElement('h3');heading.textContent='Resumen en video';card.append(heading);
+  const href='?'+new URLSearchParams({liga:league,fecha:date})+'#multimedia';
+  const link=document.createElement('a');link.href=href;link.textContent='Ver el resumen en Multimedia';
+  if(!clip.embed){card.append(link);return card;}
+  const details=document.createElement('details'),button=document.createElement('summary'),slot=document.createElement('div');
+  button.className='score-recap-play';
+  const poster=document.createElement('img');poster.src='https://i.ytimg.com/vi/'+clip.id+'/hqdefault.jpg';poster.alt='';poster.loading='lazy';poster.referrerPolicy='no-referrer';
+  poster.addEventListener('error',()=>poster.remove(),{once:true});
+  const label=document.createElement('span');label.textContent='▶ Reproducir resumen';button.append(poster,label);
+  slot.className='media-player';slot.dataset.mediaVideo=clip.id;
+  link.className='score-recap-archive';
+  details.append(button,slot);card.append(details,link);details.addEventListener('toggle',syncPlayers);
+  return card;
+ };
  const youtube='https://www.youtube.com';
  const players=new Map();
  let apiPromise=null;
@@ -117,6 +141,9 @@
  function syncPlayers(){
   const visible=[panel,featured].filter(root=>!root.hidden);
   const slots=new Set(visible.flatMap(root=>[...root.querySelectorAll('[data-media-video]')].filter(slot=>!slot.parentElement.closest('[hidden]'))));
+  for(const slot of document.querySelectorAll('.score-recap details[open] [data-media-video]')){
+   if(!slot.closest('dialog:not([open]),[hidden]:not([data-media-video])'))slots.add(slot);
+  }
   for(const [slot,state] of players)if(!slots.has(slot))removePlayer(slot,state);
   for(const slot of slots)if(!players.has(slot))mountPlayer(slot);
  }

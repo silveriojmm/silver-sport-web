@@ -25,6 +25,14 @@ const SilverPlayerHistory=(()=>{
   const close=el('button','Volver al partido');close.type='button';close.addEventListener('click',back);
   top.append(close,el('strong','SILVER SPORT · NBA'));inner.append(top);
   const header=el('header',null,'playerHero'),poster=el('div',null,'playerHeroPoster');
+  const aliases={gsw:'gs',nyk:'ny',nop:'no',sas:'sa',uta:'utah',wsh:'was'};
+  const abbr=String(p.clubCode||'').toLowerCase(),safeCode=aliases[abbr]||abbr;
+  const logoFallback=/^[a-z0-9]{2,5}$/.test(safeCode)?'https://a.espncdn.com/i/teamlogos/nba/500/'+safeCode+'.png':'';
+  let logoUrl=logoFallback;
+  try{const u=new URL(p.clubLogo);if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname==='a.espncdn.com')logoUrl=u.href;}catch{}
+  let teamLogo;
+  if(logoUrl){const logo=el('img',null,'playerHeroClubMark');logo.alt='';logo.decoding='async';logo.referrerPolicy='no-referrer';
+   logo.onerror=()=>{if(logoFallback&&logo.src!==logoFallback)logo.src=logoFallback;else logo.remove();};logo.src=logoUrl;teamLogo=logo;}
   const fallback=el('span',p.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join(''),'playerHeroInitials');
   fallback.setAttribute('aria-hidden','true');poster.append(fallback);
   const photo=el('img');photo.alt='';photo.width=350;photo.height=254;photo.decoding='async';photo.referrerPolicy='no-referrer';photo.hidden=true;
@@ -32,7 +40,8 @@ const SilverPlayerHistory=(()=>{
   photo.src='https://a.espncdn.com/i/headshots/nba/players/full/'+p.id+'.png';poster.append(photo);
   const profile=el('div',null,'playerHeroInfo'),name=el('h2',p.name);
   name.id='playerHistoryName';
-  profile.append(el('span','PERFIL DEL JUGADOR','eyebrow'),name,el('p',[p.clubName,/^\d{1,2}$/.test(p.jersey)?'#'+p.jersey:null,p.position].filter(Boolean).join(' · ')));
+  const titleRow=el('div',null,'playerHeroTitle');titleRow.append(name);if(teamLogo)profile.append(teamLogo);
+  profile.append(el('span','PERFIL DEL JUGADOR','eyebrow'),titleRow,el('p',[p.clubName,/^\d{1,2}$/.test(p.jersey)?'#'+p.jersey:null,p.position].filter(Boolean).join(' · ')));
   header.append(poster,profile);inner.append(header);
   const content=el('section');inner.append(content);sheet.replaceChildren(inner);sheet.showModal();sheet.scrollTop=0;
   close.focus({preventScroll:true});

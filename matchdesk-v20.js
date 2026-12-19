@@ -10,7 +10,9 @@
  const order={live:0,upcoming:1,final:2,other:3};
  const nodes=new Map();
  const lineNumber=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2});
- let request=0,flight=false,league='',day=today(),mode='all',events=[],auto=true,failed=false;
+ const requestedDate=new URLSearchParams(location.search).get('fecha');
+ const startDay=/^\d{4}-\d{2}-\d{2}$/.test(requestedDate||'')&&Number.isFinite(Date.parse(requestedDate))?requestedDate:today();
+ let request=0,flight=false,league='',day=startDay,mode='all',events=[],auto=startDay===today(),failed=false;
  function today(){
   const p=Object.fromEntries(yf.formatToParts(new Date()).map(x=>[x.type,x.value]));
   return [p.year,p.month,p.day].join('-');
@@ -88,7 +90,7 @@
    wrap.setAttribute('role','listitem');body.type=fav.type='button';body.setAttribute('aria-haspopup','dialog');
    fav.innerHTML='<svg class="ico" aria-hidden="true"><use href="#ic-star"/></svg>';
    wrap.append(body,fav);k={wrap,body,fav};nodes.set(String(e.id),k);
-   body.onclick=()=>window.ficha(league,k.data.id,k.data);
+   body.onclick=()=>window.ficha(league,k.data.id,k.data,day);
    fav.onclick=()=>toggle(k.data);
   }
   k.data=e;k.sig=sig;
