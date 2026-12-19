@@ -295,12 +295,14 @@
   const note=failed?(entries.length?'No se actualizaron todas las ligas. Se muestran los titulares disponibles.':'No se pudieron cargar los titulares. Intenta con Actualizar.'):(e==='en'&&selection==='lidom'?'LIDOM se publica en español.':'');
   renderNews(entries,note);
  }
- day.value=today();
- day.addEventListener('change',()=>loadLidom());
- by('lidom-date').addEventListener('submit',e=>{e.preventDefault();loadLidom()});
- by('lidom-today').onclick=()=>{day.value=today();loadLidom()};
- by('lidom-yesterday').onclick=()=>{day.value=shift(today(),-1);loadLidom()};
- for(const [control,offset] of [['lidom-back',-1],['lidom-next',1]])by(control).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),offset);loadLidom()};
+ let wasLidomHome=home(),followLidomYesterday=wasLidomHome;
+ day.value=wasLidomHome?shift(today(),-1):today();
+ const selectLidomDate=()=>{followLidomYesterday=false;loadLidom()};
+ day.addEventListener('change',selectLidomDate);
+ by('lidom-date').addEventListener('submit',e=>{e.preventDefault();selectLidomDate()});
+ by('lidom-today').onclick=()=>{day.value=today();selectLidomDate()};
+ by('lidom-yesterday').onclick=()=>{followLidomYesterday=home();day.value=shift(today(),-1);loadLidom()};
+ for(const [control,offset] of [['lidom-back',-1],['lidom-next',1]])by(control).onclick=()=>{day.value=shift(validDate(day.value)?day.value:today(),offset);selectLidomDate()};
  language.onchange=()=>{
   edition=language.value==='en'?'en':'es';
   language.value=edition;
@@ -315,7 +317,12 @@
  newsMore.onclick=()=>{shownNews+=10;renderNews()};
  by('news-refresh').onclick=()=>loadNews(true);
  const route=()=>{
-  if(active('lidom')||active('inicio'))loadLidom();
+  const onHome=home();
+  if(onHome!==wasLidomHome){
+   wasLidomHome=onHome;followLidomYesterday=onHome;
+   day.value=onHome?shift(today(),-1):today();
+  }
+  if(active('lidom')||onHome)loadLidom();
   const selected=location.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();
@@ -323,5 +330,11 @@
  };
  window.addEventListener('hashchange',route);route();
  setInterval(()=>{if(!document.hidden&&coverLeague())cover()},180000);
- setInterval(()=>{if(!document.hidden&&(active('lidom')||active('inicio'))&&(live||day.value===today()))loadLidom(true)},30000);
+ const refreshLidom=()=>{
+  if(document.hidden||!(active('lidom')||home()))return;
+  if(followLidomYesterday&&day.value!==shift(today(),-1)){day.value=shift(today(),-1);loadLidom();return;}
+  if(live||day.value===today())loadLidom(true);
+ };
+ setInterval(refreshLidom,30000);
+ document.addEventListener('visibilitychange',refreshLidom);
 })();
