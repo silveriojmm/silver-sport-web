@@ -38,7 +38,7 @@
   if(!r.ok)throw Error('HTTP '+r.status);return r.json()
  };
  function shift(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
- let lidomSeq=0,tableSeq=0,tableYear=null,lastDay=null,live=false,newsSeq=0;
+ let lidomSeq=0,lastDay=null,live=false,newsSeq=0;
  const positionCache=new Map(),newsCache=new Map(),newsFlight=new Map();
  const lidomTeams={667:'Águilas Cibaeñas',668:'Toros del Este',669:'Estrellas Orientales',670:'Gigantes del Cibao',671:'Leones del Escogido',672:'Tigres del Licey'};
  function clubBadge(team,fallback='Equipo'){
@@ -70,31 +70,56 @@
   }
   return box
  }
- async function standings(year){
-  if(tableYear===year)return;tableYear=year;
-  const seq=++tableSeq,table=by('lidom-standings'),status=by('lidom-table-status'),body=table.tBodies[0];
-  table.hidden=true;status.textContent='Cargando posiciones…';
-  try{
-   let entry=positionCache.get(year);
-   if(!entry||Date.now()-entry.at>600000){
-    const data=await json('https://statsapi.mlb.com/api/v1/standings?leagueId=131&standingsTypes=regularSeason&season='+year);
-    if(!Array.isArray(data.records))throw Error('No records');
-    const teams=data.records.flatMap(x=>x.teamRecords||[]);
-    const keys=new Set();entry={at:Date.now(),teams:teams.filter(x=>x.team?.id&&!keys.has(x.team.id)&&keys.add(x.team.id)).sort((a,b)=>(+a.leagueRank||99)-(+b.leagueRank||99))};positionCache.set(year,entry);
-   }
-   if(seq!==tableSeq)return;
-   body.replaceChildren(...entry.teams.map(t=>{
-    const tr=element('tr'),name=element('th');
-    name.append(clubBadge(t.team));name.scope='row';tr.append(name,...[t.wins,t.losses,t.winningPercentage].map(v=>element('td',String(v??'–'))));return tr;
-   }));
-   table.hidden=entry.teams.length===0;status.textContent=table.hidden?'No hay posiciones disponibles para esta temporada.':'';
-  }catch{if(seq===tableSeq){tableYear=null;status.textContent='No se pudieron cargar las posiciones.'}}
+ const posTime=new Intl.DateTimeFormat('es-DO',{timeZone:zone,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ let posFlight=null,posAttempt=0,posDate='';
+ const posDelay=60000;
+ function positionDate(){return today()}
+ async function standings(force=false){
+  if(!active('lidom')||document.hidden||posFlight)return;
+  const date=positionDate(),year=season(date),table=by('lidom-standings'),status=by('lidom-table-status'),body=table.tBodies[0],button=by('lidom-position-refresh');
+  if(!force&&posDate===date&&Date.now()-posAttempt<posDelay)return;
+  posDate=date;posAttempt=Date.now();button.disabled=true;
+  if(table.hidden)status.textContent='Cargando posiciones…';
+  posFlight=(async()=>{
+   try{
+    const url='https://statsapi.mlb.com/api/v1/standings?leagueId=131&standingsTypes=regularSeason&season='+year+'&date='+date;
+    const res=await fetch(url,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(8500)});
+    if(!res.ok)throw Error('Sin datos');
+    const data=await res.json(),keys=new Set();
+    const teams=(data.records||[]).flatMap(x=>x.teamRecords||[]).filter(t=>{
+     const id=String(t?.team?.id);if(!Object.hasOwn(lidomTeams,id)||keys.has(id)||!Number.isInteger(t.wins)||!Number.isInteger(t.losses))return false;
+     keys.add(id);return true;
+    }).sort((a,b)=>Number(a.leagueRank)-Number(b.leagueRank));
+    if(teams.length!==Object.keys(lidomTeams).length||!teams.every(t=>/^\d+$/.test(String(t.leagueRank))))throw Error('Tabla incompleta');
+    const previous=positionCache.get(year),known=teams.reduce((n,t)=>Math.max(n,Date.parse(t.lastUpdated)||0),0);
+    const totals=teams.reduce((n,t)=>n+t.wins+t.losses,0);
+    if(previous&&(totals<previous.totals||(known&&previous.known&&known<previous.known)))throw Error('La fuente devolvió una tabla anterior');
+    positionCache.set(year,{known,totals});
+    body.replaceChildren(...teams.map(t=>{
+     const row=element('tr'),name=element('th'),streak=t.streak;
+     name.scope='row';name.append(clubBadge(t.team));
+     const behind=t.leagueGamesBack;
+     const gap=behind==='-'?'–':behind==null?'–':String(behind).replace(/\.0$/,'').replace('.',',');
+     const run=streak?.streakNumber&&['wins','losses'].includes(streak.streakType)?(streak.streakType==='wins'?'G':'P')+streak.streakNumber:'–';
+     row.append(name,...[t.wins+t.losses,t.wins,t.losses,t.winningPercentage??'–',gap,run].map(v=>element('td',String(v))));
+     return row;
+    }));
+    table.hidden=false;
+    status.textContent=known?'Corte de la fuente: '+posTime.format(known)+' RD · Se actualiza automáticamente.':'Se actualiza automáticamente al abrir esta sección.';
+   }catch{
+    status.textContent=table.hidden?'No se pudo consultar la tabla. Puedes actualizar aquí.':'No se pudo comprobar un corte nuevo. Se conserva la última tabla cargada.';
+   }finally{button.disabled=false;}
+  })();
+  try{await posFlight;}finally{posFlight=null;}
  }
+ by('lidom-position-refresh').addEventListener('click',()=>standings(true));
+ setInterval(()=>standings(),60000);
+ document.addEventListener('visibilitychange',()=>standings());
  async function loadLidom(poll=false){
   const d=day.value;if(!validDate(d))return;
   const seq=++lidomSeq,status=by('lidom-status');
   if(!poll||d!==lastDay){games.replaceChildren();status.textContent='Cargando juegos…';live=false;}
-  lastDay=d;if(active('lidom'))standings(season(d));
+  lastDay=d;if(active('lidom'))standings();
   try{
    const data=await json('https://statsapi.mlb.com/api/v1/schedule?sportId=17&leagueId=131&date='+d+'&hydrate=linescore');
    if(seq!==lidomSeq)return;

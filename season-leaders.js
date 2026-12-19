@@ -87,7 +87,8 @@
    if(panel.hidden||(!force&&shownLeague===league&&list.childElementCount))return;
    const run=++seq,l=league;shownLeague=l;
    title.textContent='Líderes de temporada · '+l.toUpperCase();
-   source.href=links[l];source.textContent='Consultar estadísticas originales';
+   if(l==='lidom'){source.removeAttribute('href');source.textContent='Datos de la liga';}
+   else{source.href=links[l];source.textContent='Consultar estadísticas originales';}
    status.textContent='Cargando categorías…';refresh.disabled=true;
    const todo=[],opts=[new Option('Todas las categorías','')];
    list.replaceChildren();
