@@ -52,9 +52,65 @@
   group.append(element('span',Object.hasOwn(lidomTeams,id)?lidomTeams[id]:(team?.name||fallback)));
   return group;
  }
- function gameCard(g){
+ const lidBrief={667:'ÁG',668:'TOR',669:'EST',670:'GIG',671:'ESC',672:'LIC'};
+ const safeInt=value=>Number.isInteger(value)&&value>=0?String(value):'—';
+ function lidomGameDetails(g,expanded){
+  const state=g.status?.abstractGameState,ls=g.linescore;
+  const cols=Array.isArray(ls?.innings)?ls.innings.filter(x=>Number.isInteger(x?.num)&&x.num>0&&x.num<=40):[];
+  const sides=['away','home'];
+  const hasLines=['Final','Live'].includes(state)&&
+   (cols.length>0||sides.some(side=>['hits','errors'].some(key=>Number.isInteger(ls?.teams?.[side]?.[key]))));
+  const pitchers=[];
+  for(const side of sides){
+   const t=g.teams?.[side],name=t?.probablePitcher?.fullName;
+   if(typeof name==='string'&&name.trim()&&!['Final','Live'].includes(state)){
+    pitchers.push([(lidomTeams[t.team?.id]||t.team?.name||'Equipo')+' · Abridor probable',name.trim()]);
+   }
+  }
+  if(state==='Final')for(const [key,label] of [['winner','Ganador'],['loser','Perdedor'],['save','Salvamento']]){
+   const name=g.decisions?.[key]?.fullName;
+   if(typeof name==='string'&&name.trim())pitchers.push([label,name.trim()]);
+  }
+  const info=element('details','','lidom-game-details');
+  if(expanded)info.open=true;
+  info.append(element('summary','Ficha del partido'));
+  if(hasLines){
+   const scroller=element('div','','lidom-box-scroll');
+   scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Marcador por entrada, carreras, hits y errores');
+   scroller.tabIndex=0;
+   const table=element('table','','lidom-box-table');
+   table.append(element('caption',cols.length?'Anotación por entrada':'Totales del partido'));
+   const header=element('tr');
+   for(const [title,short] of [['Equipo','Equipo'],...cols.map(i=>['Entrada '+i.num,String(i.num)]),['Carreras','C'],['Hits','H'],['Errores','E']]){
+    const th=element('th',short);th.scope='col';th.setAttribute('aria-label',title);header.append(th);
+   }
+   const thead=element('thead');thead.append(header);table.append(thead);
+   const tbody=element('tbody');
+   for(const side of sides){
+    const team=g.teams?.[side]?.team,id=team?.id,trow=element('tr'),totals=ls?.teams?.[side];
+    const th=element('th',lidBrief[id]||team?.name||'Equipo');
+    th.scope='row';th.setAttribute('aria-label',lidomTeams[id]||team?.name||'Equipo');trow.append(th);
+    for(const inning of cols)trow.append(element('td',safeInt(inning[side]?.runs)));
+    for(const [key,value] of [['runs',totals?.runs??g.teams?.[side]?.score],['hits',totals?.hits],['errors',totals?.errors]])
+     trow.append(element('td',safeInt(value),'lidom-box-total'+(key==='runs'?' lidom-box-runs':'')));
+    tbody.append(trow);
+   }
+   table.append(tbody);scroller.append(table);info.append(scroller);
+   info.append(element('p','C: carreras · H: hits · E: errores · —: sin dato','lidom-box-note'));
+  }else info.append(element('p',state==='Final'?'El desglose estadístico aún no está disponible.':'Las entradas se mostrarán cuando haya datos del juego.','lidom-box-note'));
+  if(state==='Live'&&Number.isInteger(ls?.outs)&&ls.outs>=0&&ls.outs<=3)
+   info.append(element('p','Outs: '+ls.outs,'lidom-box-note'));
+  if(pitchers.length){
+   const dl=element('dl','','lidom-box-pitchers');
+   for(const [label,name] of pitchers)dl.append(element('dt',label),element('dd',name));
+   info.append(dl);
+  }
+  return info;
+ }
+ function gameCard(g,expanded=false){
   const box=element('article','','extra-card'),state=g.status?.abstractGameState,detail=g.status?.detailedState??'',date=new Date(g.gameDate);
   const cancelled=/postpon|cancel|suspend|delay/i.test(detail);
+  if(Number.isInteger(g.gamePk))box.dataset.lidomGame=String(g.gamePk);
   const inning=g.linescore?.currentInning,half=g.linescore?.inningHalf;
   const labels={top:'Alta',bottom:'Baja',middle:'Mitad',end:'Fin'};
   const stamp=cancelled?(/postpon/i.test(detail)?'Pospuesto':/cancel/i.test(detail)?'Cancelado':/suspend/i.test(detail)?'Suspendido':'Demorado'):state==='Final'?'Final':state==='Live'?(inning?'En vivo · '+(labels[String(half).toLowerCase()]||'Entrada')+' '+inning:'En vivo'):Number.isFinite(+date)?hourFmt.format(date)+' · RD':'Horario pendiente';
@@ -64,6 +120,7 @@
    row.append(clubBadge(t?.team,'Equipo pendiente'),element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));box.append(row);
   }
   if(g.venue?.name)box.append(element('p',g.venue.name,'extra-meta'));
+  if(!cancelled)box.append(lidomGameDetails(g,expanded));
   if(!cancelled&&state==='Final'){
    const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);
    if(recap)box.append(recap);
@@ -121,14 +178,15 @@
   if(!poll||d!==lastDay){games.replaceChildren();status.textContent='Cargando juegos…';live=false;}
   lastDay=d;if(active('lidom'))standings();
   try{
-   const data=await json('https://statsapi.mlb.com/api/v1/schedule?sportId=17&leagueId=131&date='+d+'&hydrate=linescore');
+   const data=await json('https://statsapi.mlb.com/api/v1/schedule?sportId=17&leagueId=131&date='+d+'&hydrate=linescore,probablePitcher,decisions');
    if(seq!==lidomSeq)return;
    if(!Array.isArray(data.dates))throw Error('No schedule');
    const list=data.dates.filter(x=>x.date===d).flatMap(x=>x.games||[]);
    live=list.some(g=>g.status?.abstractGameState==='Live');
-   const openRecaps=new Set([...games.querySelectorAll('details[open]')].map(x=>x.querySelector('[data-media-video]')?.dataset.mediaVideo));
-   // Keep any player already open intact while the same final cards stay in view.
-   if(!poll||!openRecaps.size){games.replaceChildren(...list.map(gameCard));document.dispatchEvent(new Event('silver-media-ready'));}
+   const openRecap=games.querySelector('.score-recap details[open] [data-media-video]');
+   const expanded=new Set([...games.querySelectorAll('[data-lidom-game] > .lidom-game-details[open]')].map(x=>x.parentElement.dataset.lidomGame));
+   // No desmontes el video en reproducción; las fichas conservan su estado al refrescar.
+   if(!poll||!openRecap){games.replaceChildren(...list.map(g=>gameCard(g,expanded.has(String(g.gamePk)))));document.dispatchEvent(new Event('silver-media-ready'));}
    status.textContent=list.length?'':'No hay juegos programados para esta fecha.';
   }catch{if(seq===lidomSeq)status.textContent=games.childElementCount?'No se actualizó. Se muestran los últimos marcadores disponibles.':'No se pudieron cargar los juegos. Cambia la fecha o toca Hoy para reintentar.'}
  }

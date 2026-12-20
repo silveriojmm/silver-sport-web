@@ -58,3 +58,16 @@
 .news-pagination{display:flex;justify-content:center;margin-top:1rem}
 .news-pagination button{min-height:44px}
 @media(max-width:620px){.news-feed,.news-story-featured{grid-template-columns:minmax(0,1fr)}.news-story-featured .news-story-photo{aspect-ratio:2}}
+
+#lidom-games .lidom-game-details{margin:.75rem 0 .25rem;border:1px solid var(--edge,#35485d);border-radius:.7rem;min-width:0}
+.lidom-game-details>summary{cursor:pointer;font-weight:750;padding:.62rem .72rem;min-height:44px}
+.lidom-game-details>summary:focus-visible,.lidom-box-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.lidom-box-scroll{overflow:auto;max-width:100%;padding:0 .35rem .2rem;scrollbar-width:thin}
+.lidom-box-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;font-size:.83rem}
+.lidom-box-table caption{text-align:left;padding:.25rem .35rem;font-weight:700}
+.lidom-box-table th,.lidom-box-table td{padding:.38rem .32rem;border-bottom:1px solid var(--edge,#35485d);min-width:1.68rem}
+.lidom-box-table th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#101a26)}
+.lidom-box-total{font-weight:700}.lidom-box-runs{border-inline-start:1px solid var(--edge,#35485d)}
+.lidom-box-note{font-size:.79rem;margin:.35rem .65rem .55rem}
+.lidom-box-pitchers{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.35rem .65rem;font-size:.82rem;margin:.65rem}
+.lidom-box-pitchers dt{font-weight:700}.lidom-box-pitchers dd{margin:0;overflow-wrap:anywhere}
