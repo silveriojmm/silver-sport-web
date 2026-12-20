@@ -16,7 +16,7 @@
 #ss-ad-notice :focus-visible{outline:3px solid #9fddff;outline-offset:3px}
 #ss-ad-notice .ss-ad-dialog-note{font-size:.82rem;color:#b9ccdf}
 @media(max-width:350px){.ss-ad-dialog-buttons{grid-template-columns:1fr}}
-#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]{color:#081e32;background:#ff777c;border-color:#ffabb0}
-#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]{color:#101e2d;background:#d3dde7;border-color:#e2ebf3}
-#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]:hover{background:#ff9b9f}
-#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]:hover{background:#e4ebf2}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]{color:#ffffff;background:#1769d3;border-color:#a8c9f8}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]{color:#ffffff;background:#3b4858;border-color:#a1aebf}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]:hover{background:#1966c8}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]:hover{background:#47566a}
