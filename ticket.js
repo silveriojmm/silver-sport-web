@@ -11,7 +11,12 @@ const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const stripPlayerNoise=s=>String(s??'').trim()
  .replace(/^(?:[a-z0-9]{0,4}\s*[|¦│｜]\s*)+(?=[A-Za-zÀ-ž])/i,'')
  .replace(/^gd\s+(?:[Il1]\s+)?(?=steph(?:en)?\s+curry\b)/i,'').trim();
-const playerKey=s=>/^(?:steph(?:en)?|wardell stephen) curry(?: jr| ii)?$/.test(norm(stripPlayerNoise(s)))?'stephen curry':norm(stripPlayerNoise(s));
+const playerKey=s=>{
+ const name=norm(stripPlayerNoise(s));
+ if(/^(?:steph(?:en)?|wardell stephen) curry(?: jr| ii)?$/.test(name))return 'stephen curry';
+ if(/^(?:josh|joshua) giddey$/.test(name))return 'josh giddey';
+ return name;
+};
 const cleanPlayer=s=>playerKey(s)==='stephen curry'?'Stephen Curry':stripPlayerNoise(s);
 const esc=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
 const dates=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -24,7 +29,7 @@ const set=(id,value)=>{$(id).textContent=value;};
 const abbr=id=>NBA_TEAMS.find(x=>String(x.id)===String(id))?.abbreviation||'?';
 const titleTeam=id=>NBA_TEAMS.find(x=>String(x.id)===String(id))?.displayName||'';
 const getTeam=s=>{
- const q=norm(s),ref=aliases[q.toUpperCase()];
+ const q=norm(s),ref=q==='la lakers'?'LAL':aliases[q.toUpperCase()];
  const [first,...rest]=q.split(' '),canonical=aliases[first?.toUpperCase()]||first?.toUpperCase();
  if(rest.length&&canonical){const byCode=NBA_TEAMS.find(t=>t.abbreviation===canonical&&norm(t.shortDisplayName)===rest.join(' '));if(byCode)return byCode;}
  if(ref)return NBA_TEAMS.find(t=>t.abbreviation===ref)||null;
@@ -177,7 +182,8 @@ function add(entries,refreshActive=true){
  state.legs=[...map.values()].slice(0,30);persist();render();if(active&&refreshActive)refresh();
 }
 function matchupFromText(str){
- const m=str.split(/\s*(?:[@©®]|\bvs\.?\s+|\bcontra\s+)\s*/i);
+ const matchup=str.replace(/\s+(?:en\s+vivo|live)(?:\b.*)?$/i,'');
+ const m=matchup.split(/\s*(?:[@©®]|\bvs\.?\s+|\bcontra\s+)\s*/i);
  if(m.length!==2)return null;
  const a=getTeam(m[0].replace(/^[^a-z]+/i,'').trim()),h=getTeam(m[1].trim());
  return a&&h&&String(a.id)!==String(h.id)?[String(a.id),String(h.id)]:null;
