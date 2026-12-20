@@ -15,7 +15,7 @@ function nbaHeadshot(id,label){
  const face=el('span',String(label||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase(),'ficha-nba-face');
  face.setAttribute('aria-hidden','true');
  if(!/^\d{1,12}$/.test(String(id??'')))return face;
- const photo=el('img');photo.alt='';photo.width=32;photo.height=32;photo.loading='lazy';photo.decoding='async';photo.referrerPolicy='no-referrer';photo.hidden=true;
+ const photo=el('img');photo.alt='';photo.width=32;photo.height=32;photo.loading='eager';photo.decoding='async';photo.referrerPolicy='no-referrer';photo.hidden=true;
  photo.addEventListener('load',()=>{photo.hidden=false;},{once:true});
  photo.addEventListener('error',()=>photo.remove(),{once:true});
  photo.src='https://a.espncdn.com/i/headshots/nba/players/full/'+id+'.png';
