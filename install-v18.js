@@ -20,7 +20,7 @@
  const seenKey='silver-install-offer-dismissed',installedKey='silver-installed-v2';
  const get=key=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
  const set=key=>{try{localStorage.setItem(key,'yes')}catch{}};
- let seen=skipInstall||get(seenKey),installed=get(installedKey),deferred=null;
+ let seen=skipInstall||get(seenKey),installed=isStandalone(),deferred=null;
  const ua=navigator.userAgent;
  const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp|Messenger|TikTok|Bytedance)/i.test(ua);
  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -60,6 +60,7 @@
   go.textContent=deferred?'Instalar aplicación':'Ver cómo instalar';
   copy.hidden=!!deferred||installed;
   copy.textContent=manualIOS&&iosNeedsSafari?'Copiar enlace para Safari':'Copiar enlace';
+  if(!deferred&&!installed&&!manualIOS){go.hidden=true;}
   restoreFocus=document.activeElement;dialog.hidden=false;close.focus({preventScroll:true});
   seen=true;set(seenKey);
  }
@@ -67,8 +68,8 @@
   if(!deferred){if(!opened())openOffer();else guide.textContent=guidance();return;}
   const req=deferred;deferred=null;
   try{await req.prompt();const choice=await req.userChoice;if(choice?.outcome==='accepted'&&opened())guide.textContent='Confirma la instalación en tu dispositivo.';else if(opened())guide.textContent=guidance();}
-  catch{if(opened())guide.textContent=guidance();}
-  finally{if(opened()){go.textContent='Ver cómo instalar';copy.hidden=false;}status();}
+  catch{if(opened())guide.textContent=guidance();else openOffer();}
+  finally{if(opened()){go.hidden=true;copy.hidden=false;}status();}
  }
  function rememberDismissal(){seen=true;set(seenKey);}
  if(skipInstall)rememberDismissal();
@@ -100,7 +101,7 @@
  });
  window.addEventListener('appinstalled',()=>{remember();window.dispatchEvent(new Event('silver:installed'));});
  standalone.addEventListener?.('change',()=>isStandalone()?remember():status());
- window.addEventListener('storage',e=>{if(e.key===seenKey&&e.newValue==='yes')seen=true;if(e.key===installedKey&&e.newValue==='yes')remember();});
+ window.addEventListener('storage',e=>{if(e.key===seenKey&&e.newValue==='yes')seen=true;});
  if(isStandalone())remember();
  navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,root).href===new URL('manifest.webmanifest',root).href))remember();}).catch(()=>{});
  status();

@@ -54,6 +54,61 @@ function readShelf(){
   return {selected:'ticket-1',tickets:[normalized(legacy,'ticket-1','Boleto 1')]};
  }catch{return {selected:'ticket-1',tickets:[normalized(null,'ticket-1','Boleto 1')]};}
 }
+// Keep screenshots on this origin, separate from the ticket and alert payloads.
+let photoDB;
+function openPhotos(){
+ if(!photoDB)photoDB=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('silver-ticket-capturas',1);
+  request.onupgradeneeded=()=>request.result.createObjectStore('photos');
+  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();photoDB=null;};resolve(db);};
+  request.onerror=()=>reject(request.error);
+ }).catch(error=>{photoDB=null;throw error;});
+ return photoDB;
+}
+async function photos(mode,action){
+ const db=await openPhotos();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('photos',mode), op=action(tx.objectStore('photos'));
+  tx.oncomplete=()=>resolve(op.result);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+const photoState=new Map();
+function photoRecord(id){
+ if(!photoState.has(id)){
+  const view={files:[],urls:[]};photoState.set(id,view);
+  view.ready=photos('readonly',store=>store.get(id)).then(files=>{
+   view.files=Array.isArray(files)?files.filter(file=>['image/png','image/jpeg','image/webp'].includes(file?.type)).slice(0,4):[];
+   view.urls=view.files.map(file=>URL.createObjectURL(file));
+  }).catch(()=>{view.unavailable=true;});
+ }
+ return photoState.get(id);
+}
+async function keepPhotos(id,files){
+ const view=photoRecord(id);await view.ready;
+ if(!shelf.tickets.some(ticket=>ticket.id===id))return null;
+ const same=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
+ const all=[...files,...view.files.filter(old=>!files.some(file=>same(old,file)))].slice(0,4);
+ await photos('readwrite',store=>store.put(all,id));
+ for(const url of view.urls)URL.revokeObjectURL(url);
+ view.files=all;view.urls=all.map(file=>URL.createObjectURL(file));view.unavailable=false;
+ return view;
+}
+function showPhotos(ticket,host){
+ const view=photoRecord(ticket.id),gallery=el('div',undefined,'ticket-photo-strip');
+ gallery.hidden=true;gallery.setAttribute('aria-label','Capturas guardadas');host.append(gallery);
+ function paint(){
+  if(!gallery.isConnected||!view.urls.length)return;
+  gallery.hidden=false;
+  for(const [n,src] of view.urls.entries()){
+   const a=el('a');a.href=src;a.target='_blank';a.rel='noopener noreferrer';
+   const img=el('img');img.src=src;img.alt='Captura '+(n+1)+' de '+ticket.name;
+   img.width=76;img.height=84;img.loading='lazy';
+   img.style.objectFit='contain';img.style.marginRight='6px';a.append(img);gallery.append(a);
+  }
+ }
+ void view.ready.then(paint);
+}
 let shelf=readShelf();
 function todayOnOpen(book){
  const today=nowDate(),current=book.tickets.find(x=>x.id===book.selected);
@@ -232,13 +287,14 @@ async function propose(){
  let events=[];try{events=(await scoreboard(date)).events||[];}catch{}
  if(state.id!==owner||seq!==ocrJob||state.date!==date)return;
  const parsed=parseTicket(raw,events);
-  if(!parsed.length){set('ticketImportStatus','No pude identificar ninguna selección completa. Prueba con una captura más nítida o revisa el texto leído.');return;}
+  if(!parsed.length){set('ticketImportStatus','0 selecciones detectadas en esta lectura. Abre «Pegar texto o revisar captura» o agrega la selección a mano.');return;}
   const before=state.legs.length;
   const found=new Set(state.legs.map(fingerprint));
   const total=new Set([...found,...parsed.map(fingerprint)]).size;
   add(parsed,false);
   const added=state.legs.length-before;
   const n=new Set(parsed.map(fingerprint)).size,expected=Number($('expected').value);
+  if(expected&&expected!==n){$('ticketReview').hidden=false;$('ticketReview').open=true;}
   set('ticketImportStatus',(expected?n+'/'+expected+' detectadas. '+(expected===n?'Cantidad verificada. ':'Revisa las líneas. '):n+' detectadas. ')+(added?added+(added===1?' selección agregada. ':' selecciones agregadas. '):'No hay selecciones nuevas. ')+(total>30?'El límite es de 30 por boleto. ':'')+'Seguimiento iniciado automáticamente. Si ves que falta alguna línea, puedes agregarla a mano.');
   ensureTracking(state);
   return;
@@ -253,13 +309,16 @@ function ocrLibrary(){
  }).catch(e=>{ocrApp=null;throw e;});return ocrApp;
 }
 $('ticketImage').onchange=async()=>{
- const files=[...$('ticketImage').files].slice(0,4),seq=++ocrJob;
+ const files=[...$('ticketImage').files].slice(0,4),seq=++ocrJob,owner=state.id;
  if(!files.length)return;
- if(files.some(f=>f.size>12*1024*1024||!f.type.startsWith('image/'))){set('ticketImportStatus','Usa capturas JPG o PNG de hasta 12 MB.');return;}
+ if(files.some(f=>f.size>12*1024*1024||!['image/png','image/jpeg','image/webp'].includes(f.type))){set('ticketImportStatus','Usa capturas JPG, PNG o WebP de hasta 12 MB.');return;}
  $('ticketReview').open=false;
  set('ticketImportStatus','Preparando lectura local de la captura…');$('ticketImage').disabled=true;
- let worker;
+ let worker,saved=true;
  try{
+  const view=await keepPhotos(owner,files).catch(()=>{saved=false;return null;});
+  if(seq!==ocrJob)return;
+  if(view)render();
   const lib=await ocrLibrary(),base=new URL('./',location.href).href;
   worker=await lib.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,logger:m=>{
    if(seq===ocrJob&&m.status==='recognizing text')set('ticketImportStatus','Leyendo captura… '+Math.round((m.progress||0)*100)+' %');
@@ -269,7 +328,9 @@ $('ticketImage').onchange=async()=>{
   if(seq!==ocrJob)return;
   $('ticketOCR').value=texts.join('\n\f\n');$('ticketReview').hidden=false;
   await propose();
- }catch{if(seq===ocrJob){$('ticketReview').hidden=false;set('ticketImportStatus','No se pudo leer la captura. Prueba con una imagen nítida o agrega las selecciones a mano.');}}
+  if(seq===ocrJob&&!saved)$('ticketImportStatus').textContent+=' El navegador no pudo guardar las fotos.';
+
+ }catch{if(seq===ocrJob){$('ticketReview').hidden=false;set('ticketImportStatus',(saved?'La captura quedó guardada, pero no se pudo leer. ':'No se pudo guardar ni leer la captura. ')+'Prueba con una imagen nítida o agrega las selecciones a mano.');}}
  finally{if(worker)await worker.terminate().catch(()=>{});$('ticketImage').disabled=false;$('ticketImage').value='';}
 };
 $('ticketParse').onclick=()=>propose();
@@ -381,6 +442,12 @@ function sendTicketChanges(ticket,jobs){
 }
 function removeTicket(ticket){
  deleteArmed=null;
+ const view=photoState.get(ticket.id);
+ void (view?.ready||Promise.resolve()).then(()=>{
+  for(const url of view?.urls||[])URL.revokeObjectURL(url);
+  photoState.delete(ticket.id);
+  return photos('readwrite',store=>store.delete(ticket.id));
+ }).catch(()=>{});
  if(typeof SilverAlerts!=='undefined')SilverAlerts.forget('nba',ticket.id);
  stop(ticket);pendingManual.delete(ticket.id);
  shelf.tickets=shelf.tickets.filter(x=>x.id!==ticket.id);runtimes.delete(ticket.id);
@@ -415,7 +482,7 @@ function render(){
   const cancel=el('button','Cancelar');cancel.type='button';cancel.onclick=()=>{deleteArmed=null;render();};buttons.append(cancel);
  }
  heading.append(buttons);
-  dest.append(heading);if(run.message)dest.append(el('p',run.message,'notice'));host.append(dest);
+  dest.append(heading);showPhotos(ticket,dest);if(run.message)dest.append(el('p',run.message,'notice'));host.append(dest);
   if(!ticket.legs.length){dest.append(el('p','Aún no tiene selecciones. Elígelo arriba para agregarle capturas.','muted'));continue;}
  const sum={hit:0,miss:0,push:0,wait:0}, groups=new Map();
  for(const x of ticket.legs){
@@ -423,7 +490,7 @@ function render(){
   sum[grade(x,dataRows.get(id),isActive).key]++;
  }
  const meter=el('progress',undefined,'meter hit');meter.max=ticket.legs.length;meter.value=sum.hit;meter.setAttribute('aria-label','Selecciones cumplidas');dest.append(meter);
- dest.append(el('p',sum.hit+' cumplidas · '+sum.wait+' pendientes · '+sum.miss+' falladas'+(sum.push?' · '+sum.push+' justo en la línea':''),'ticket-tally'));
+ dest.append(el('p',ticket.legs.length+(ticket.legs.length===1?' selección · ':' selecciones · ')+sum.hit+' cumplidas · '+sum.wait+' pendientes · '+sum.miss+' falladas'+(sum.push?' · '+sum.push+' justo en la línea':''),'ticket-tally'));
  for(const [id,legs] of groups){
   const data=dataRows.get(id),game=data?.game,sc=game?scores(game):null,s=game?statusOf(game):{},hasScore=sc&&Number.isFinite(sc.a)&&Number.isFinite(sc.h)&&(running(s)||finished(s)),x=legs[0];
   const box=el('article',undefined,'ticketgame'), h=el('h3',abbr(x.a)+' @ '+abbr(x.h));
