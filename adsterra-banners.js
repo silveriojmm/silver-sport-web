@@ -37,9 +37,9 @@
   if(!wide&&box.clientWidth<320){clean();return;}
   const frame=document.createElement('iframe');
   frame.title='Anuncio de Adsterra';frame.width=wide?'728':'320';frame.height=wide?'90':'50';frame.referrerPolicy='strict-origin';
-  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('loading','lazy');
-  // No allowance for top navigation, pop-ups, forms, modals, or same-origin privileges.
-  frame.src=wide?'/ss-banner-728.html':'/ss-banner-320.html';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.setAttribute('loading','lazy');
+  // No allowance for top navigation, pop-ups, forms or modals. Separate Worker origin isolates the publisher site.
+  frame.src='https://silver-sport-banner-frame.silveriojmsilverio.workers.dev/'+(wide?'728':'320');
   lastLoad=Date.now();loads.add(active.route);obs?.disconnect();box.append(frame);
  }
  function sync(){
