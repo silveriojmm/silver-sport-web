@@ -23,6 +23,7 @@
  const options=document.querySelector('#ss-ad-preferences');
  const state=document.querySelector('#ss-ad-status');
  if(options)options.hidden=false;
+ let urlNotice=new URLSearchParams(location.search).get('verAviso')==='1';
  let preference='';try{preference=localStorage.getItem(key)||'';}catch{}
  function permitted(){return preference==='yes'&&navigator.globalPrivacyControl!==true;}
  function describe(){ if(state)state.textContent=navigator.globalPrivacyControl===true?'Publicidad bloqueada por tu preferencia de privacidad.':preference==='yes'?'Publicidad permitida.':preference==='no'?'Publicidad desactivada.':'La publicidad está desactivada hasta que la permitas.'; }
@@ -67,14 +68,14 @@
  notice?.addEventListener('cancel',event=>{event.preventDefault();choose('no');});
  function showNotice(){
   if(navigator.globalPrivacyControl===true||document.hidden||!notice||notice.open||typeof notice.showModal!=='function')return;
-  try{notice.showModal();}catch{}
+  try{notice.showModal();return true;}catch{return false;}
  }
  const reopen=options?.querySelector('[data-ad-open]');
  if(reopen&&navigator.globalPrivacyControl===true)reopen.hidden=true;
  reopen?.addEventListener('click',showNotice);
- function presentNotice(){if(!preference)showNotice();}
+ function presentNotice(){if((!preference||urlNotice)&&showNotice())urlNotice=false;}
  document.addEventListener('visibilitychange',presentNotice);
- requestAnimationFrame(presentNotice);
+ presentNotice();
  window.addEventListener('hashchange',()=>requestAnimationFrame(sync));
  document.addEventListener('silver-view',()=>requestAnimationFrame(sync));
  document.addEventListener('visibilitychange',load);
