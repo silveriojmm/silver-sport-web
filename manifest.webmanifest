@@ -4,12 +4,12 @@
   "short_name": "SILVER SPORT",
   "lang": "es-DO",
   "description": "Marcadores, análisis y seguimiento de boletos de NBA, MLB y NHL.",
-  "start_url": "/silver-sport-web/",
-  "scope": "/silver-sport-web/",
+  "start_url": "/",
+  "scope": "/",
   "related_applications": [
     {
       "platform": "webapp",
-      "url": "/silver-sport-web/manifest.webmanifest"
+      "url": "/manifest.webmanifest"
     }
   ],
   "display": "standalone",
@@ -17,19 +17,19 @@
   "background_color": "#0a0f17",
   "icons": [
     {
-      "src": "/silver-sport-web/silver-sport-192.png",
+      "src": "/silver-sport-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/silver-sport-web/silver-sport-512.png",
+      "src": "/silver-sport-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/silver-sport-web/silver-sport-maskable.png",
+      "src": "/silver-sport-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -38,25 +38,25 @@
   "shortcuts": [
     {
       "name": "Mi boleto",
-      "url": "/silver-sport-web/#mi-boleto",
+      "url": "/#mi-boleto",
       "icons": [
         {
-          "src": "/silver-sport-web/silver-sport-192.png",
+          "src": "/silver-sport-192.png",
           "sizes": "192x192"
         }
       ]
     },
     {
       "name": "Noticias",
-      "url": "/silver-sport-web/#noticias"
+      "url": "/#noticias"
     },
     {
       "name": "Pelota invernal",
-      "url": "/silver-sport-web/#lidom"
+      "url": "/#lidom"
     },
     {
       "name": "Silver IA",
-      "url": "/silver-sport-web/#analizador-chat"
+      "url": "/#analizador-chat"
     }
   ]
 }

@@ -1,14 +1,16 @@
 'use strict';
-const CACHE='silver-sport-github-iphone-20261218';
-const shell=["/silver-sport-web/multimedia.css?v=portadas-20261218","/silver-sport-web/nba-resumenes.js?v=portadas-20261218","/silver-sport-web/multimedia.js?v=portadas-20261218","/silver-sport-web/season-leaders.css?v=61gh","/silver-sport-web/season-leaders.js?v=61gh","/silver-sport-web/", "/silver-sport-web/manifest.webmanifest", "/silver-sport-web/silver-sport-192.png", "/silver-sport-web/sportsboard.css?v=marcadores-movil-20261218", "/silver-sport-web/silver.css?v=51gh", "/silver-sport-web/court.css?v=51gh", "/silver-sport-web/sports-extra.css?v=51gh", "/silver-sport-web/silver-sport.svg", "/silver-sport-web/liga-nba.png", "/silver-sport-web/liga-mlb.png", "/silver-sport-web/liga-nhl.png", "/silver-sport-web/liga-lidom.png", "/silver-sport-web/ficha.js?v=marcadores-20261218", "/silver-sport-web/teams.js?v=51gh", "/silver-sport-web/feed.js?v=51gh", "/silver-sport-web/player-history.js?v=51gh", "/silver-sport-web/line-controls.js?v=51gh", "/silver-sport-web/analysis.js?v=51gh", "/silver-sport-web/ticket-alerts.js?v=51gh", "/silver-sport-web/browser-background.js?v=51gh", "/silver-sport-web/portraits.js?v=51gh", "/silver-sport-web/ticket.js?v=54gh", "/silver-sport-web/matchdesk-v20.js?v=marcadores-20261218", "/silver-sport-web/league-teams.js?v=51gh", "/silver-sport-web/leagues.js?v=51gh", "/silver-sport-web/install-v18.js?v=ios-20261218", "/silver-sport-web/silver.js?v=51gh", "/silver-sport-web/standings.js?v=portadas-20261218", "/silver-sport-web/ranking.js?v=51gh", "/silver-sport-web/pages.js?v=marcadores-movil-20261218", "/silver-sport-web/analysis-chat.js?v=51gh", "/silver-sport-web/sports-extra.js?v=marcadores-movil-20261218", "/silver-sport-web/equipo-lidom-670.svg", "/silver-sport-web/equipo-lidom-672.svg", "/silver-sport-web/equipo-lidom-669.svg", "/silver-sport-web/equipo-lidom-668.svg", "/silver-sport-web/equipo-lidom-671.svg", "/silver-sport-web/equipo-lidom-667.svg", "/silver-sport-web/silver-spotlight-ball.svg", "/silver-sport-web/silver-sport-512.png", "/silver-sport-web/silver-sport-maskable.png"];
+const BASE=new URL(self.registration.scope).pathname;
+const at=name=>BASE+name;
+const CACHE='silver-sport-github-webpush-v1';
+const shell=["/silver-sport-web/multimedia.css?v=portadas-20261218","/silver-sport-web/nba-resumenes.js?v=portadas-20261218","/silver-sport-web/multimedia.js?v=portadas-20261218","/silver-sport-web/season-leaders.css?v=61gh","/silver-sport-web/season-leaders.js?v=61gh","/silver-sport-web/", "/silver-sport-web/manifest.webmanifest", "/silver-sport-web/silver-sport-192.png", "/silver-sport-web/sportsboard.css?v=marcadores-movil-20261218", "/silver-sport-web/silver.css?v=51gh", "/silver-sport-web/court.css?v=51gh", "/silver-sport-web/sports-extra.css?v=51gh", "/silver-sport-web/silver-sport.svg", "/silver-sport-web/liga-nba.png", "/silver-sport-web/liga-mlb.png", "/silver-sport-web/liga-nhl.png", "/silver-sport-web/liga-lidom.png", "/silver-sport-web/ficha.js?v=marcadores-20261218", "/silver-sport-web/teams.js?v=51gh", "/silver-sport-web/feed.js?v=51gh", "/silver-sport-web/player-history.js?v=51gh", "/silver-sport-web/line-controls.js?v=51gh", "/silver-sport-web/analysis.js?v=51gh", "/silver-sport-web/ticket-alerts.js?v=51gh", "/silver-sport-web/browser-background.js?v=51gh", "/silver-sport-web/portraits.js?v=51gh", "/silver-sport-web/ticket.js?v=54gh", "/silver-sport-web/matchdesk-v20.js?v=marcadores-20261218", "/silver-sport-web/league-teams.js?v=51gh", "/silver-sport-web/leagues.js?v=51gh", "/silver-sport-web/install-v18.js?v=ios-20261218", "/silver-sport-web/silver.js?v=51gh", "/silver-sport-web/standings.js?v=portadas-20261218", "/silver-sport-web/ranking.js?v=51gh", "/silver-sport-web/pages.js?v=marcadores-movil-20261218", "/silver-sport-web/analysis-chat.js?v=51gh", "/silver-sport-web/sports-extra.js?v=marcadores-movil-20261218", "/silver-sport-web/equipo-lidom-670.svg", "/silver-sport-web/equipo-lidom-672.svg", "/silver-sport-web/equipo-lidom-669.svg", "/silver-sport-web/equipo-lidom-668.svg", "/silver-sport-web/equipo-lidom-671.svg", "/silver-sport-web/equipo-lidom-667.svg", "/silver-sport-web/silver-spotlight-ball.svg", "/silver-sport-web/silver-sport-512.png", "/silver-sport-web/silver-sport-maskable.png"].map(path=>at(path.replace(/^\/silver-sport-web\//,'')));
 const paths=new Set(shell.map(x=>new URL(x,self.location.origin).pathname));
 self.addEventListener('install',event=>{
  // A failed optional asset must not prevent the app from installing.
  event.waitUntil((async()=>{
   try {
    const cache=await caches.open(CACHE);
-   await cache.add(new Request('/silver-sport-web/',{cache:'reload'})).catch(()=>{});
-   await Promise.allSettled(shell.filter(path=>path!=='/silver-sport-web/').map(path=>cache.add(new Request(path,{cache:'reload'}))));
+   await cache.add(new Request(BASE,{cache:'reload'})).catch(()=>{});
+   await Promise.allSettled(shell.filter(path=>path!==BASE).map(path=>cache.add(new Request(path,{cache:'reload'}))));
   }catch{}
   await self.skipWaiting();
  })());
@@ -20,7 +22,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==self.location.origin||!paths.has(url.pathname))return;
  event.respondWith((async()=>{
-  const cache=await caches.open(CACHE),key=req.mode==='navigate'?'/silver-sport-web/':req;
+  const cache=await caches.open(CACHE),key=req.mode==='navigate'?BASE:req;
   try{
    const response=await fetch(req);
    if(response.ok&&response.type==='basic'&&!response.redirected&&(req.mode!=='navigate'||/text\/html/i.test(response.headers.get('content-type')||''))){
@@ -35,12 +37,12 @@ self.addEventListener('fetch',event=>{
 
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const path=event.notification.data?.route;
- const safe=['/silver-sport-web/#mi-boleto','/silver-sport-web/#mlb-boleto','/silver-sport-web/#nhl-boleto'].includes(path)?path:'/silver-sport-web/';
- const target=new URL(safe,self.location.origin).href;
+ const incoming=event.notification.data?.route;
+ const hash=typeof incoming==='string'&&/^(?:\/|\/silver-sport-web\/)#(mi-boleto|mlb-boleto|nhl-boleto)$/.test(incoming)?incoming.slice(incoming.indexOf('#')):'#mi-boleto';
+ const target=new URL(at(hash),self.location.origin).href;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const top=windows.find(c=>new URL(c.url).origin===self.location.origin&&new URL(c.url).pathname.startsWith('/silver-sport-web/'));
+  const top=windows.find(c=>new URL(c.url).origin===self.location.origin&&new URL(c.url).pathname.startsWith(BASE));
   if(top){const dest=top.url===target?top:await top.navigate(target);if(dest)return dest.focus();}
   return self.clients.openWindow(target);
  })());
@@ -55,7 +57,7 @@ self.addEventListener('push',event=>{
   const route=Object.hasOwn(routes,payload.route)?routes[payload.route]:'/silver-sport-web/#mi-boleto';
   const body=typeof payload.body==='string'?payload.body.slice(0,650):'Abre Silver Sport para revisar tus selecciones.';
   await self.registration.showNotification('SILVER SPORT · Cambios en tu boleto',{
-   body,icon:'/silver-sport-web/silver-sport-192.png',badge:'/silver-sport-web/silver-sport-192.png',tag:'silver-ticket-update',renotify:true,data:{route}
+   body,icon:at('silver-sport-192.png'),badge:at('silver-sport-192.png'),tag:'silver-ticket-update',renotify:true,data:{route}
   });
  })());
 });
