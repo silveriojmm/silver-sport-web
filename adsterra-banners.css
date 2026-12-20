@@ -20,3 +20,5 @@
 #ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]{color:#ffffff;background:#3b4858;border-color:#a1aebf}
 #ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]:hover{background:#1966c8}
 #ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]:hover{background:#47566a}
+
+.ss-advertica{margin-block:1.3rem 1.8rem}.ss-advertica iframe{width:320px;max-width:100%;height:50px;border:0}
