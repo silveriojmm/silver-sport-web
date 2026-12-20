@@ -65,10 +65,14 @@
   control?.querySelector('[data-ad-no]')?.addEventListener('click',()=>choose('no'));
  }
  notice?.addEventListener('cancel',event=>{event.preventDefault();choose('no');});
- function presentNotice(){
-  if(preference||navigator.globalPrivacyControl===true||document.hidden||!notice||notice.open||typeof notice.showModal!=='function')return;
+ function showNotice(){
+  if(navigator.globalPrivacyControl===true||document.hidden||!notice||notice.open||typeof notice.showModal!=='function')return;
   try{notice.showModal();}catch{}
  }
+ const reopen=options?.querySelector('[data-ad-open]');
+ if(reopen&&navigator.globalPrivacyControl===true)reopen.hidden=true;
+ reopen?.addEventListener('click',showNotice);
+ function presentNotice(){if(!preference)showNotice();}
  document.addEventListener('visibilitychange',presentNotice);
  requestAnimationFrame(presentNotice);
  window.addEventListener('hashchange',()=>requestAnimationFrame(sync));

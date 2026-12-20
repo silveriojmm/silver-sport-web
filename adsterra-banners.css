@@ -16,3 +16,7 @@
 #ss-ad-notice :focus-visible{outline:3px solid #9fddff;outline-offset:3px}
 #ss-ad-notice .ss-ad-dialog-note{font-size:.82rem;color:#b9ccdf}
 @media(max-width:350px){.ss-ad-dialog-buttons{grid-template-columns:1fr}}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]{color:#081e32;background:#8adcf6;border-color:#adeaff}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]{color:#101e2d;background:#d3dde7;border-color:#e2ebf3}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-yes]:hover{background:#afe9fa}
+#ss-ad-notice .ss-ad-dialog-buttons [data-ad-no]:hover{background:#e4ebf2}
