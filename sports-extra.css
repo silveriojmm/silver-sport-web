@@ -71,3 +71,49 @@
 .lidom-box-note{font-size:.79rem;margin:.35rem .65rem .55rem}
 .lidom-box-pitchers{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.35rem .65rem;font-size:.82rem;margin:.65rem}
 .lidom-box-pitchers dt{font-weight:700}.lidom-box-pitchers dd{margin:0;overflow-wrap:anywhere}
+
+#lidom-games .lidom-game-open{display:grid;gap:.48rem;width:100%;text-align:left;color:inherit;cursor:pointer;border:0;background:transparent;padding:.15rem 0}
+#lidom-games .lidom-game-open:hover .lidom-game-open-label{text-decoration:underline}
+.lidom-game-open-label{font-weight:750;font-size:.88rem}
+.bg-modal{color-scheme:dark;color:#ecf5ff;background:#101b2b;width:min(850px,calc(100% - 1.35rem));max-height:min(90dvh,930px);border:1px solid #35506b;border-radius:1rem;padding:1rem;overflow:auto}
+.bg-modal::backdrop{background:#07101acf}
+.bg-top,.bg-score,.bg-tabs,.bg-stats{display:flex;gap:.6rem;align-items:center}
+.bg-top{justify-content:space-between;margin-bottom:.6rem;position:sticky;top:-1rem;background:#101b2b;z-index:3;padding:.3rem 0}
+.bg-top h2,.bg-body h3{margin:.2rem 0}
+.bg-hero{border:1px solid #3a506b;border-radius:.8rem;padding:.75rem;background:#14243a;margin-bottom:.75rem}
+.bg-state{font-weight:850;margin:0 0 .35rem;color:#9be5f8}
+.bg-score{align-items:stretch;flex-wrap:wrap}
+.bg-team{flex:1 1 9rem;display:flex;align-items:center;gap:.5rem;min-width:0;background:#101b2b;border-radius:.65rem;padding:.45rem}
+.bg-team img{object-fit:contain}
+.bg-team span{overflow-wrap:anywhere}
+.bg-team strong{margin-inline-start:auto;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.bg-btn{background:#1b2d47;color:inherit;border:1px solid #45617d;border-radius:.55rem;min-height:42px;padding:.35rem .65rem;cursor:pointer;font:inherit}
+.bg-btn[aria-pressed=true]{background:#225474;border-color:#80cde5;font-weight:750}
+.bg-btn:focus-visible,.lidom-game-open:focus-visible,.bg-table-wrap:focus-visible{outline:2px solid #9be5f8;outline-offset:2px}
+.bg-btn:disabled{opacity:.55;cursor:progress}
+.bg-tabs{flex-wrap:wrap;margin:.5rem 0}
+.bg-stats{flex-wrap:wrap}
+.bg-stats span{background:#1a304a;padding:.35rem .55rem;border-radius:.4rem}
+.bg-muted{color:#adc2d6;font-size:.83rem;margin:.45rem 0}
+.bg-table-wrap{overflow:auto;max-width:100%;margin:.45rem 0 .65rem}
+.bg-table{border-collapse:collapse;min-width:100%;white-space:nowrap;text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}
+.bg-table th,.bg-table td{border-bottom:1px solid #35506b;padding:.42rem .45rem}
+.bg-table th:first-child{text-align:left;position:sticky;left:0;background:#101b2b}
+.bg-table caption{text-align:left;font-weight:800;padding:.35rem}
+.bg-plays{padding:0;list-style:none}
+.bg-plays li{padding:.5rem .65rem;margin:.4rem 0;background:#17263d;border-radius:.45rem;border-inline-start:3px solid #436782}
+.bg-plays li.bg-run{border-inline-start-color:#72d2a1}
+.bg-plays p{margin:.22rem 0;overflow-wrap:anywhere}
+
+.bg-player-link{color:#a9e6ff;font:inherit;text-align:left;background:transparent;border:0;padding:.43rem .18rem;min-height:36px;cursor:pointer}
+.bg-player-link:focus-visible,.bg-player-link:hover{text-decoration:underline;outline-offset:2px}
+.bg-player-head{display:flex;align-items:center;gap:.75rem;margin:.7rem 0;padding:.65rem;border-radius:.7rem;background:#172a43}
+.bg-player-head .bg-muted{display:flex;align-items:center;gap:.4rem}
+.bg-player-portrait{width:72px;height:72px;position:relative;background:#243f5b;border-radius:.55rem;overflow:hidden;display:grid;place-items:center;flex:none}
+.bg-player-portrait img{position:absolute;inset:0;object-fit:cover}
+.bg-player-monogram{font-size:1.25rem;font-weight:800}
+.bg-player-stats h4{margin:.75rem 0 .3rem}
+.bg-player-stats dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:.35rem;margin:.35rem 0}
+.bg-player-stats dl div{background:#1a304a;border-radius:.4rem;padding:.42rem}
+.bg-player-stats dt{font-size:.77rem;color:#adc2d6}
+.bg-player-stats dd{font-weight:800;font-size:1.1rem;margin:.12rem 0 0;font-variant-numeric:tabular-nums}

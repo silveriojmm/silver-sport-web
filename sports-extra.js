@@ -114,12 +114,19 @@
   const inning=g.linescore?.currentInning,half=g.linescore?.inningHalf;
   const labels={top:'Alta',bottom:'Baja',middle:'Mitad',end:'Fin'};
   const stamp=cancelled?(/postpon/i.test(detail)?'Pospuesto':/cancel/i.test(detail)?'Cancelado':/suspend/i.test(detail)?'Suspendido':'Demorado'):state==='Final'?'Final':state==='Live'?(inning?'En vivo · '+(labels[String(half).toLowerCase()]||'Entrada')+' '+inning:'En vivo'):Number.isFinite(+date)?hourFmt.format(date)+' · RD':'Horario pendiente';
-  box.append(element('p',stamp,'extra-meta'));
+  const main=element('button','','lidom-game-open');main.type='button';
+  main.setAttribute('aria-haspopup','dialog');
+  const names=['away','home'].map(side=>{const t=g.teams?.[side]?.team;return lidomTeams[t?.id]||t?.name||'Equipo';});
+  main.setAttribute('aria-label','Abrir ficha completa: '+names.join(' vs. '));
+  main.onclick=()=>window.SilverBaseballGame?.open('lidom',g,day.value,main);
+  main.append(element('span',stamp,'extra-meta'));
   for(const side of ['away','home']){
-   const t=g.teams?.[side],row=element('div','','extra-team');
-   row.append(clubBadge(t?.team,'Equipo pendiente'),element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));box.append(row);
+   const t=g.teams?.[side],row=element('span','','extra-team');
+   row.append(clubBadge(t?.team,'Equipo pendiente'),element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));main.append(row);
   }
-  if(g.venue?.name)box.append(element('p',g.venue.name,'extra-meta'));
+  if(g.venue?.name)main.append(element('span',g.venue.name,'extra-meta'));
+  main.append(element('span','Ver ficha completa ›','lidom-game-open-label'));
+  box.append(main);
   if(!cancelled)box.append(lidomGameDetails(g,expanded));
   if(!cancelled&&state==='Final'){
    const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);

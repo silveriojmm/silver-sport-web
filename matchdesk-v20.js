@@ -90,7 +90,7 @@
    wrap.setAttribute('role','listitem');body.type=fav.type='button';body.setAttribute('aria-haspopup','dialog');
    fav.innerHTML='<svg class="ico" aria-hidden="true"><use href="#ic-star"/></svg>';
    wrap.append(body,fav);k={wrap,body,fav};nodes.set(String(e.id),k);
-   body.onclick=()=>window.ficha(league,k.data.id,k.data,day);
+   body.onclick=()=>{if(league==='mlb'&&window.SilverBaseballGame)window.SilverBaseballGame.open('mlb',k.data,day,body);else window.ficha(league,k.data.id,k.data,day);};
    fav.onclick=()=>toggle(k.data);
   }
   k.data=e;k.sig=sig;
