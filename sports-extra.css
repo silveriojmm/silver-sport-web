@@ -189,3 +189,10 @@
  .bg-modal .bg-table th,.bg-modal .bg-table td{padding-inline:.32rem}
  .bg-clip{flex-basis:31%}
 }
+
+.bg-priority{display:flex;justify-content:center;gap:.6rem;padding:.18rem .45rem .85rem;background:#1b1e21}
+.bg-priority-card{display:grid;gap:.1rem;justify-items:center;padding:.58rem .8rem;min-width:min(11rem,41%);border:1px solid #315675;background:#182b40;border-radius:.65rem;text-align:center}
+.bg-priority-card span,.bg-priority-card small{font-size:.78rem;color:#d8e6f3}
+.bg-priority-card .bg-priority-cell{font-size:clamp(1.55rem,7vw,2.1rem);line-height:1.18}
+.bg-priority-cell,.bg-decision-era{color:#a6d7ff;font-weight:800;font-variant-numeric:tabular-nums}
+.bg-decision-era{background:#1c3148;padding:.13rem .37rem;border-radius:.35rem;font-size:.75rem}

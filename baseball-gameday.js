@@ -72,16 +72,45 @@
     logo:league==='lidom'&&lidNames[t.id]?'equipo-lidom-'+t.id+'.svg':league==='mlb'&&Number.isInteger(t.id)?'https://www.mlbstatic.com/team-logos/'+t.id+'.svg':''};
   });
  }
+ function performance(p,key){
+  const bat=p?.seasonStats?.batting, arm=p?.seasonStats?.pitching;
+  if(key==='avg'){
+   const avg=String(bat?.avg??'');
+   return (bat?.atBats??0)>0&&/^(?:0?\.\d{3}|1\.000)$/.test(avg)?avg.replace(/^0(?=\.)/,''):'—';
+  }
+  const era=String(arm?.era??'');
+  const outs=arm?.outs??(/^\d+\.[012]$/.test(String(arm?.inningsPitched))?Number(arm.inningsPitched)>0?1:0:0);
+  return outs>0&&/^\d+(?:\.\d{1,2})?$/.test(era)?Number(era).toFixed(2):'—';
+ }
+ function statScope(d){
+  const g=d?.gameData?.game;
+  return (['F','D','L','W','P'].includes(g?.type)?'Postemporada':'Temporada')+
+    (/^\d{4}$/.test(String(g?.season))?' '+g.season:'');
+ }
+ function metric(k,value){
+  const n=E('strong',value,'bg-priority-cell');n.setAttribute('aria-label',(k==='avg'?'Promedio de bateo ':'Efectividad ')+(value==='—'?'sin dato':value));return n;
+ }
+ function priorityStats(p,d){
+  const cards=E('section','','bg-priority'),scope=statScope(d);
+  cards.setAttribute('aria-label','Estadísticas principales de '+scope.toLowerCase());
+  const names=[['avg','Promedio de bateo','AVG'],['era','Efectividad','ERA']];
+  const valid=names.filter(([k])=>performance(p,k)!=='—');
+  const isPitcher=p.position?.abbreviation==='P'||(p.stats?.pitching?.inningsPitched!=null&&p.stats?.batting?.atBats==null);
+  for(const [key,label,short] of valid.length?valid:names.filter(x=>x[0]===(isPitcher?'era':'avg'))){
+   const card=E('div','','bg-priority-card');card.append(E('span',label+' ('+short+')'),metric(key,performance(p,key)),E('small',scope));cards.append(card);
+  }
+  return cards;
+ }
  function pitchingRows(live,t,s){
   const box=live?.boxscore?.teams?.[t.side];
   return (box?.pitchers??[]).map(id=>box.players?.['ID'+id]).filter(x=>x?.person?.fullName&&x.stats?.pitching?.inningsPitched!=null)
-   .map(x=>{const p=x.stats.pitching;return [playerLink(s,t,x),String(p.inningsPitched),i(p.hits),i(p.runs),i(p.earnedRuns),i(p.homeRuns),i(p.strikeOuts),i(p.baseOnBalls)];});
+   .map(x=>{const p=x.stats.pitching;return [playerLink(s,t,x),metric('era',performance(x,'era')),String(p.inningsPitched),i(p.hits),i(p.runs),i(p.earnedRuns),i(p.homeRuns),i(p.strikeOuts),i(p.baseOnBalls)];});
  }
  function battingRows(live,t,s){
   const b=live?.boxscore?.teams?.[t.side];
   const ids=(b?.batters?.length?b.batters:b?.battingOrder)??[];
   return ids.map(id=>b.players?.['ID'+id]).filter(x=>x?.person?.fullName)
-   .map(x=>{const v=x.stats?.batting??{};return [playerLink(s,t,x),i(v.atBats),i(v.runs),i(v.hits),i(v.rbi),i(v.homeRuns),i(v.strikeOuts),i(v.baseOnBalls)];});
+   .map(x=>{const v=x.stats?.batting??{};return [playerLink(s,t,x),metric('avg',performance(x,'avg')),i(v.atBats),i(v.runs),i(v.hits),i(v.rbi),i(v.homeRuns),i(v.strikeOuts),i(v.baseOnBalls)];});
  }
  function badge(t,size=28){
   if(!t?.logo)return null;
@@ -100,6 +129,7 @@
   const portrait=playerPortrait(s,t,x,46),title=E('div','','bg-decision-title');
   title.append(playerLink(s,t,x,'summary'));title.append(E('span',label,'bg-muted'));
   card.append(portrait,title);
+  const era=performance(x,'era');if(era!=='—')title.append(E('span','ERA '+era,'bg-decision-era'));
   const vals=E('div','','bg-decision-vals');
   for(const [k,v] of [['IP',p.inningsPitched],['H',p.hits],['C',p.runs],['CL',p.earnedRuns],['K',p.strikeOuts],['BB',p.baseOnBalls]]){
    const cell=E('span');cell.append(E('strong',v==null?'—':String(v)),E('small',k));vals.append(cell);
@@ -216,7 +246,7 @@
    btn.onclick=()=>{selected.tab=id;render(s);body.querySelector('[data-bg-player-tab="'+id+'"]')?.focus();if(id==='history')loadHistory(s,selected);};
    playerTabs.append(btn);
   }
-  f.append(top,playerTabs);
+  f.append(top,priorityStats(p,s.data),playerTabs);
   if(selected.tab==='info'){
    addStatGroup(f,'Perfil',{place:[info.birthCity,info.birthCountry].filter(Boolean).join(', ')||null,height:info.height,bats:info.batSide?.description,throws:info.pitchHand?.description},
      [['Lugar de nacimiento','place'],['Estatura','height'],['Batea','bats'],['Lanza','throws']]);
@@ -277,14 +307,14 @@
    const b=E('button','','bg-btn');b.type='button';b.dataset.bgSide=t.side;b.append(teamMark({...t,code:t.name||t.code}));
    b.setAttribute('aria-pressed',String(t.side===s.boxSide));
    b.onclick=()=>{s.boxSide=t.side;render(s);body.querySelector('[data-bg-side="'+t.side+'"]')?.focus();};selector.append(b);
-  }f.append(selector);
+  }f.append(selector,E('p','AVG: promedio de bateo · ERA: efectividad · '+statScope(d),'bg-muted'));
   for(const t of ts.filter(t=>t.side===s.boxSide)){
    const bats=battingRows(live,t,s),pitch=pitchingRows(live,t,s);
    
    const totals=live?.boxscore?.teams?.[t.side]?.teamStats?.batting;
-   if(bats.length&&Number.isInteger(totals?.atBats))bats.push(['Total',i(totals.atBats),i(totals.runs),i(totals.hits),i(totals.rbi),i(totals.homeRuns),i(totals.strikeOuts),i(totals.baseOnBalls)]);
-   if(bats.length)f.append(tabTable('Bateo',['Jugador','VB','C','H','CI','HR','K','BB'],bats));
-   if(pitch.length)f.append(tabTable('Pitcheo',['Lanzador','IP','H','C','CL','HR','K','BB'],pitch));
+   if(bats.length&&Number.isInteger(totals?.atBats))bats.push(['Total','—',i(totals.atBats),i(totals.runs),i(totals.hits),i(totals.rbi),i(totals.homeRuns),i(totals.strikeOuts),i(totals.baseOnBalls)]);
+   if(bats.length)f.append(tabTable('Bateo',['Jugador','AVG','VB','C','H','CI','HR','K','BB'],bats));
+   if(pitch.length)f.append(tabTable('Pitcheo',['Lanzador','ERA','IP','H','C','CL','HR','K','BB'],pitch));
    if(!bats.length&&!pitch.length)f.append(E('p','La alineación oficial aún no está disponible.','bg-muted'));
   }
   if(ts.some(t=>battingRows(live,t).length||pitchingRows(live,t).length))
