@@ -117,3 +117,75 @@
 .bg-player-stats dl div{background:#1a304a;border-radius:.4rem;padding:.42rem}
 .bg-player-stats dt{font-size:.77rem;color:#adc2d6}
 .bg-player-stats dd{font-weight:800;font-size:1.1rem;margin:.12rem 0 0;font-variant-numeric:tabular-nums}
+
+/* Game center: scoreboard and tabs remain visible while the game scrolls. */
+.bg-modal{color-scheme:dark;background:#111315;color:#f2f5f7;width:min(920px,100% - 1.4rem);max-height:min(94dvh,1000px);padding:0;border-color:#363d44;border-radius:1rem;overscroll-behavior:contain}
+.bg-modal [hidden]{display:none!important}
+.bg-modal .bg-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bg-rail{position:sticky;top:0;z-index:3;background:#1b1e21;border-bottom:1px solid #333a43}
+.bg-top{min-height:71px;gap:.5rem;padding:.6rem clamp(.6rem,3vw,1.2rem);background:radial-gradient(ellipse at 6% 0%,#533d206e,transparent 60%),radial-gradient(ellipse at 95% 4%,#2543619c,transparent 65%),#1c1e22}
+.bg-close{border:0!important;background:none!important;font-size:2rem!important;color:#fff;line-height:1;min-width:44px}
+.bg-score-pill{display:grid;grid-template-columns:1fr minmax(4rem,auto) 1fr;align-items:center;gap:.5rem;padding:.55rem .75rem;border-radius:2rem;background:#ffffff14;flex:1;max-width:570px;margin:auto}
+.bg-score-side{display:flex;justify-content:flex-start;align-items:center;gap:.5rem;min-width:0}
+.bg-score-home{flex-direction:row-reverse}
+.bg-score-side strong{font-variant-numeric:tabular-nums;font-size:1.35rem;line-height:1}
+.bg-score-side img,.bg-team-mark img,.bg-player-crest{object-fit:contain}
+.bg-modal .bg-state{color:#e5e8eb;text-align:center;line-height:1.18;font-size:.88rem;margin:0}
+.bg-modal .bg-tabs,.bg-player-tabs{display:flex;flex-wrap:nowrap;overflow:auto;padding:0;margin:0;gap:0}
+.bg-modal .bg-tabs .bg-btn,.bg-player-tabs .bg-btn{flex:1 0 auto;border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;color:#b6b9bd;padding:.62rem .65rem .53rem;font-size:.86rem;font-weight:700}
+.bg-modal .bg-tabs .bg-btn[aria-pressed=true],.bg-player-tabs .bg-btn[aria-pressed=true]{border-color:#3194ff;color:white}
+.bg-modal .bg-hero{margin:0;padding:.2rem .92rem 0}
+.bg-tools{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:0 .92rem}
+.bg-tools .bg-btn{background:none;border:0;font-size:.82rem;color:#a4d2ff}
+.bg-modal .bg-muted{color:#aeb8c2}
+.bg-media,.bg-body{padding:.3rem .92rem 1.1rem}
+.bg-media h3,.bg-body h3{font-size:1.14rem;margin:.7rem 0}
+.bg-media{border-bottom:1px solid #2d3136}
+.bg-clips{display:flex;gap:.68rem;overflow:auto;padding-bottom:.35rem}
+.bg-clip{flex:0 0 clamp(8rem,28%,14rem);min-width:0;color:inherit}
+.bg-clip[open]{flex-basis:min(80%,25rem)}
+.bg-clip summary{list-style:none;cursor:pointer;display:grid;font-size:.87rem;gap:.42rem}
+.bg-clip summary::-webkit-details-marker{display:none}
+.bg-clip-thumb{aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;position:relative;background:#222831;border-radius:.7rem}
+.bg-clip-thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.bg-play-icon{z-index:1;width:2.55rem;height:2.55rem;border-radius:50%;display:grid;place-items:center;background:#f0f5f9e6;color:#252a2e}
+.bg-clip video{max-width:100%;height:auto;margin-top:.48rem;display:block}
+.bg-story{border-top:1px solid #30343a;margin-top:.58rem;padding-top:.55rem}
+.bg-story h3{margin:.28rem 0}
+.bg-story p{color:#bbc1c7;font-size:.86rem}
+.bg-team-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#23272a;border-radius:.55rem;margin:.55rem 0 1rem}
+.bg-team-tabs .bg-btn{min-width:0;background:none;border:0;font-size:.85rem}
+.bg-team-tabs .bg-btn[aria-pressed=true]{background:#4e565f;color:#fff}
+.bg-team-mark{display:inline-flex;align-items:center;text-align:left;gap:.4rem}
+.bg-team-mark img{flex:none}
+.bg-modal .bg-table{font-size:.83rem}
+.bg-modal .bg-table th,.bg-modal .bg-table td{border-color:#272c31;padding:.5rem .44rem}
+.bg-modal .bg-table th:first-child{background:#111315}
+.bg-modal .bg-table thead th{color:#b7c0c9;background:#191c1f}
+.bg-modal .bg-table thead th:first-child{background:#191c1f}
+.bg-player-link{font-weight:650;color:#dcecff;min-height:44px}
+.bg-decisions{border-top:1px solid #2e3339;margin:1rem 0}
+.bg-decision{display:grid;grid-template-columns:auto 1fr;gap:.2rem .62rem;align-items:center;padding:.55rem 0;border-bottom:1px solid #25292d}
+.bg-decision-title{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.bg-decision-title .bg-player-link{min-height:40px}
+.bg-decision-vals{grid-column:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.bg-decision-vals span{display:grid;justify-items:center;gap:.12rem}
+.bg-decision-vals small{color:#b9c1c8}
+.bg-player-head{display:flex;flex-direction:column;text-align:center;background:#1b1e21;margin:.35rem 0 0;padding:1.15rem .6rem .55rem;border-radius:.85rem .85rem 0 0}
+.bg-player-head h3{font-size:clamp(1.3rem,5.4vw,1.9rem);margin:.18rem 0}
+.bg-player-head p{margin:0;justify-content:center}
+.bg-player-portrait{position:relative;display:block;width:92px;height:92px;overflow:visible;background:none}
+.bg-player-face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#17334f}
+.bg-player-face img{width:100%;height:100%;object-fit:cover}
+.bg-player-portrait .bg-player-crest{position:absolute;inset:auto -.22rem -.1rem auto;background:#182632;border:2px solid #1b1e21;border-radius:50%;padding:1px;box-sizing:content-box}
+.bg-portrait-small{width:46px;height:46px}
+.bg-player-tabs{background:#1b1e21;border-bottom:1px solid #30363c; margin-bottom:.8rem}
+.bg-player-stats dl div{background:#1c222a}
+@media(max-width:600px){
+ .bg-modal{inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:100dvh;border:0;border-radius:0}
+ .bg-top{padding-top:max(.45rem,env(safe-area-inset-top));min-height:60px}
+ .bg-body{padding-bottom:max(1.2rem,env(safe-area-inset-bottom))}
+ .bg-modal .bg-table th:first-child{max-width:9rem;white-space:normal;line-height:1.2}
+ .bg-modal .bg-table th,.bg-modal .bg-table td{padding-inline:.32rem}
+ .bg-clip{flex-basis:31%}
+}
