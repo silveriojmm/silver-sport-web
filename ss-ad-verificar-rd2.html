@@ -1,7 +1,0 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Comprobación de banners</title><body style="font:16px system-ui;background:#101d30;color:#eef6ff"><h1>Comprobación de Adsterra</h1><p>Solo se efectúa una solicitud por formato cuando se pulsa su control.</p><button id="m">Probar móvil</button> <button id="d">Probar escritorio</button><div id="resultado"></div><script>
-const buttons=[['m',320,50],['d',728,90]];
-for(const [id,w,h] of buttons)document.getElementById(id).addEventListener('click',()=>{
- const f=document.createElement('iframe');f.title='Prueba Adsterra';f.width=w;f.height=h;f.referrerPolicy='strict-origin';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.src='https://silver-sport-banner-frame.silveriojmsilverio.workers.dev/'+w;
- document.getElementById('resultado').replaceChildren(f);document.getElementById(id).disabled=true;
-});
-</script></body></html>
