@@ -19,6 +19,7 @@
  const badge=document.createElement('small');badge.textContent='Publicidad';box.append(badge);
  let active=null,obs,timer,lastLoad=0;
  const loads=new Set();
+ const notice=document.getElementById('ss-ad-notice');
  const options=document.querySelector('#ss-ad-preferences');
  const state=document.querySelector('#ss-ad-status');
  if(options)options.hidden=false;
@@ -56,10 +57,20 @@
  function choose(value){
   preference=value;try{localStorage.setItem(key,value);}catch{}
   if(value==='yes')loads.clear();
+  if(notice?.open)notice.close();
   describe();sync();
  }
- options?.querySelector('[data-ad-yes]')?.addEventListener('click',()=>choose('yes'));
- options?.querySelector('[data-ad-no]')?.addEventListener('click',()=>choose('no'));
+ for(const control of [options,notice]){
+  control?.querySelector('[data-ad-yes]')?.addEventListener('click',()=>choose('yes'));
+  control?.querySelector('[data-ad-no]')?.addEventListener('click',()=>choose('no'));
+ }
+ notice?.addEventListener('cancel',event=>{event.preventDefault();choose('no');});
+ function presentNotice(){
+  if(preference||navigator.globalPrivacyControl===true||document.hidden||!notice||notice.open||typeof notice.showModal!=='function')return;
+  try{notice.showModal();}catch{}
+ }
+ document.addEventListener('visibilitychange',presentNotice);
+ requestAnimationFrame(presentNotice);
  window.addEventListener('hashchange',()=>requestAnimationFrame(sync));
  document.addEventListener('silver-view',()=>requestAnimationFrame(sync));
  document.addEventListener('visibilitychange',load);

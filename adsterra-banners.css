@@ -4,3 +4,15 @@
 .ss-adsterra iframe{display:block;border:0;max-width:100%}
 #ss-ad-preferences{max-width:32rem;margin:.65rem auto;text-align:left}
 #ss-ad-preferences button{margin:.3rem .3rem .3rem 0}
+#ss-ad-notice{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(92vw,32rem);max-width:none;max-height:90dvh;overflow:auto;padding:clamp(1.1rem,5vw,1.7rem);border:1px solid #527598;border-radius:1rem;background:#122238;color:#f2f7ff;box-shadow:0 16px 50px #0009}
+#ss-ad-notice::backdrop{background:#050b15b3}
+#ss-ad-notice h2{font-size:clamp(1.25rem,4vw,1.65rem);line-height:1.15;margin:.85rem 0 .65rem;color:#f3f8ff}
+#ss-ad-notice p{margin:.6rem 0;line-height:1.48;color:#d1ddeb}
+#ss-ad-notice a{color:#a3ddff;text-decoration:underline}
+.ss-ad-titlebar{display:flex;justify-content:space-between;gap:1rem;color:#8adfff;font-weight:750;font-size:.88rem}
+.ss-ad-dialog-buttons{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1.05rem 0 .7rem}
+#ss-ad-notice .ss-ad-dialog-buttons button{box-sizing:border-box;min-height:44px;width:100%;margin:0;padding:.5rem .65rem;border:1px solid #79aed1;border-radius:.55rem;background:#243f5a;color:#f8fcff;font-size:.93rem;font-weight:700;cursor:pointer}
+#ss-ad-notice .ss-ad-dialog-buttons button:hover{background:#345878}
+#ss-ad-notice :focus-visible{outline:3px solid #9fddff;outline-offset:3px}
+#ss-ad-notice .ss-ad-dialog-note{font-size:.82rem;color:#b9ccdf}
+@media(max-width:350px){.ss-ad-dialog-buttons{grid-template-columns:1fr}}
