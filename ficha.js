@@ -11,14 +11,28 @@ $('backGame').onclick=close;sheet.oncancel=e=>{e.preventDefault();close()};sheet
 window.addEventListener('popstate',()=>{if(sheet.open&&!history.state?.ssGame)sheet.close()});
 function show(){if(!sheet.open){history.pushState({...history.state,ssGame:true},'',location.href);sheet.showModal();document.body.classList.add('showGame')}sheet.scrollTop=0;active=0;clearTimeout(timer);token++;cancelLoad?.();load=null;prior=null}
 const translate=t=>({Points:'Puntos',Rebounds:'Rebotes',Assists:'Asistencias',Blocks:'Tapones',Steals:'Robos',Turnovers:'Pérdidas',Hits:'Hits',Goals:'Goles',Runs:'Carreras',Strikeouts:'Ponches',Saves:'Salvadas'})[t]||t;const value=x=>x?.displayValue??x?.value??x??'–',name=x=>x?.team?.shortDisplayName||x?.team?.displayName||x?.team?.abbreviation||'Equipo';
-function table(labels,rows,onCourt,players){
+function nbaHeadshot(id,label){
+ const face=el('span',String(label||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase(),'ficha-nba-face');
+ face.setAttribute('aria-hidden','true');
+ if(!/^\d{1,12}$/.test(String(id??'')))return face;
+ const photo=el('img');photo.alt='';photo.width=32;photo.height=32;photo.loading='lazy';photo.decoding='async';photo.referrerPolicy='no-referrer';photo.hidden=true;
+ photo.addEventListener('load',()=>{photo.hidden=false;},{once:true});
+ photo.addEventListener('error',()=>photo.remove(),{once:true});
+ photo.src='https://a.espncdn.com/i/headshots/nba/players/full/'+id+'.png';
+ face.append(photo);return face;
+}
+function nbaNamedRow(node,id,name){
+ node.classList.add('ficha-nba-player');
+ node.replaceChildren(nbaHeadshot(id,name),el('span',name,'ficha-nba-name'));
+}
+function table(labels,rows,onCourt,players,photoRows){
  if(!rows.length)return;
  const wrap=el('div',null,'statsWrap'+(active===1?' statsWrap-players':'')),t=el('table');
  for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(i&&j===0&&players?.get(r)){
  const p=players.get(r), button=el('button',v,'ficha-player-link');
  button.type='button';button.dataset.fichaPlayer=p.id;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Ver últimos partidos de '+v);
- button.onclick=()=>SilverPlayerHistory.open(p,sheet);cell.replaceChildren(button);
- }if(i&&j===0&&onCourt?.has(r)){const dot=el('span','En cancha','ticket-on-court');dot.title='En cancha según el último corte';const status=el('div',null,'ficha-court-status');status.append(dot);cell.append(status)}tr.append(cell)});t.append(tr)}
+ button.onclick=()=>SilverPlayerHistory.open(p,sheet);if(photoRows?.column===0)nbaNamedRow(button,p.id,v);cell.replaceChildren(button);
+ }else if(i&&photoRows?.column===j&&v){const badge=el('span');nbaNamedRow(badge,photoRows.ids?.get(r),v);cell.replaceChildren(badge);}if(i&&j===0&&onCourt?.has(r)){const dot=el('span','En cancha','ticket-on-court');dot.title='En cancha según el último corte';const status=el('div',null,'ficha-court-status');status.append(dot);cell.append(status)}tr.append(cell)});t.append(tr)}
  wrap.append(t);body.append(wrap)
 }
 function teamRecord(l,t,seed){
@@ -179,7 +193,10 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
  const n=Math.max(0,...teams.map(t=>t.linescores?.length||0));
  if(n){section(l==='mlb'?'Por entrada':l==='nba'?'Por cuarto':'Por período');table(['Equipo',...Array.from({length:n},(_,i)=>i+1),'Total'],teams.map(t=>[t.team?.abbreviation||name(t),...Array.from({length:n},(_,i)=>value(t.linescores?.[i])),value(t.score)]))}
  const totals=teams.map(t=>Number(value(t.score)));if(!pre&&totals.length===2&&totals.every(Number.isFinite))body.append(el('p','Total '+(totals[0]+totals[1])+' · Diferencia '+Math.abs(totals[0]-totals[1]),'matchClock'));
- for(const group of d.leaders||[]){const rows=(group.leaders||[]).map(k=>[translate(k.shortDisplayName||k.displayName),k.leaders?.[0]?.athlete?.displayName,k.leaders?.[0]?.displayValue]);if(rows.length){section('Líderes · '+name(group));table(['Categoría','Jugador','Registro'],rows)}}
+ for(const group of d.leaders||[]){
+  const items=group.leaders||[],rows=items.map(k=>[translate(k.shortDisplayName||k.displayName),k.leaders?.[0]?.athlete?.displayName,k.leaders?.[0]?.displayValue]);
+  if(rows.length){section('Líderes · '+name(group));table(['Categoría','Jugador','Registro'],rows,null,null,l==='nba'?{column:1,ids:new Map(rows.map((row,i)=>[row,items[i].leaders?.[0]?.athlete?.id]))}:null);}
+ }
  if(info.attendance)body.append(el('p','Asistencia · '+Number(info.attendance).toLocaleString('es-DO')));
  if(info.officials?.length)body.append(el('p','Oficiales · '+info.officials.map(o=>o.displayName||o.fullName).filter(Boolean).join(', ')));
  if(l!=='nba')for(const g of d.injuries||[])if(g.injuries?.length){section('Lesiones · '+name(g));g.injuries.forEach(x=>body.append(el('p',[x.athlete?.displayName,x.status,x.details?.type].filter(Boolean).join(' · '))))}
@@ -205,14 +222,14 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
    band(title+(group.length?' · '+group.length:''));
    if(group.length){
     const rows=group.map(row);
-    table(labels,rows,new Set(rows.filter((_,i)=>courtReady&&group[i].active===true&&!group[i].didNotPlay)),new Map(rows.map((r,i)=>[r,metadata(group[i])])));
+    table(labels,rows,new Set(rows.filter((_,i)=>courtReady&&group[i].active===true&&!group[i].didNotPlay)),new Map(rows.map((r,i)=>[r,metadata(group[i])])),{column:0});
    }else body.append(el('p','Sin datos confirmados.','notice'));
   }
   if(g?.totals?.length)table(labels,[['Total del equipo',...g.totals,'–']]);
   band('Ausencias');
   if(absences.size){
    const refs=new Map([...(injuryGroup?.injuries||[]),...entries].map(x=>[personKey(x),x]));
-   table(['Jugador','Estado','Motivo reportado'],[...absences.values()],null,new Map([...absences].map(([id,r])=>[r,metadata(refs.get(id))])));
+   table(['Jugador','Estado','Motivo reportado'],[...absences.values()],null,new Map([...absences].map(([id,r])=>[r,metadata(refs.get(id))])),{column:0});
   }
   else body.append(el('p','Sin ausencias confirmadas en este corte.','notice'));
  }
