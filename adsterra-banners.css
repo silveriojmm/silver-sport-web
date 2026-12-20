@@ -1,0 +1,6 @@
+.ss-adsterra{box-sizing:border-box;display:grid;justify-items:center;gap:4px;width:100%;max-width:728px;min-height:68px;margin:1rem auto;color:inherit;text-align:center;overflow:hidden}
+.ss-adsterra[hidden]{display:none}
+.ss-adsterra small{font-size:.72rem;opacity:.78}
+.ss-adsterra iframe{display:block;border:0;max-width:100%}
+#ss-ad-preferences{max-width:32rem;margin:.65rem auto;text-align:left}
+#ss-ad-preferences button{margin:.3rem .3rem .3rem 0}
