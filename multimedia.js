@@ -151,7 +151,7 @@
   const page=location.hash.slice(1);
   const home=page==='inicio';
   for(const card of featuredCards)card.hidden=(!home&&card.dataset.featuredLeague!==page)||card.dataset.previewUnavailable==='true';
-  featured.hidden=(!home&&!['nba','lidom'].includes(page))||featuredCards.every(card=>card.hidden);
+  featured.hidden=(!home&&!['nba','lidom','nhl'].includes(page))||featuredCards.every(card=>card.hidden);
   syncPlayers();
  }
  function filter(next){
@@ -165,7 +165,8 @@
  const params=new URLSearchParams(location.search);
  if(dateInput){
   const requested=params.get('fecha')||'';
-  dateInput.value=/^\d{4}-\d{2}-\d{2}$/.test(requested)&&Number.isFinite(new Date(requested+'T12:00:00Z').valueOf())?requested:offset(today(),-1);
+  const recent=featuredCards.some(card=>card.dataset.featuredDate===today())?today():offset(today(),-1);
+  dateInput.value=/^\d{4}-\d{2}-\d{2}$/.test(requested)&&Number.isFinite(new Date(requested+'T12:00:00Z').valueOf())?requested:recent;
   dateInput.addEventListener('change',syncArchive);
   panel.querySelector('#media-yesterday').onclick=()=>go(offset(today(),-1));
   panel.querySelector('#media-today').onclick=()=>go(today());
