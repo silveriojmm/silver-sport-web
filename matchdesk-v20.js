@@ -11,7 +11,11 @@
  const nodes=new Map();
  const lineNumber=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2});
  const requestedDate=new URLSearchParams(location.search).get('fecha');
- const startDay=/^\d{4}-\d{2}-\d{2}$/.test(requestedDate||'')&&Number.isFinite(Date.parse(requestedDate))?requestedDate:today();
+ const isHome=()=>!location.hash||location.hash==='#inicio';
+ const routeDate=()=>isHome()?plus(today(),-1):today();
+ const explicitDate=/^\d{4}-\d{2}-\d{2}$/.test(requestedDate||'')&&Number.isFinite(Date.parse(requestedDate))?requestedDate:null;
+ const startDay=explicitDate||routeDate();
+ let followRoute=!explicitDate;
  let request=0,flight=false,league='',day=startDay,mode='all',events=[],auto=startDay===today(),failed=false;
  function today(){
   const p=Object.fromEntries(yf.formatToParts(new Date()).map(x=>[x.type,x.value]));
@@ -176,17 +180,18 @@
   if(next===day){refreshLabel();return}
   reset(()=>{day=next;mode='all'});
  }
- id('scoreYesterday').onclick=()=>date(plus(today(),-1),false);
- id('scoreToday').onclick=()=>date(today(),true);
- id('scoreBack').onclick=()=>date(plus(day,-1),false);
- id('scoreNext').onclick=()=>date(plus(day,1),false);
- id('scoreInput').onchange=()=>date(id('scoreInput').value,false);
+ id('scoreYesterday').onclick=()=>{followRoute=false;date(plus(today(),-1),false);};
+ id('scoreToday').onclick=()=>{followRoute=false;date(today(),true);};
+ id('scoreBack').onclick=()=>{followRoute=false;date(plus(day,-1),false);};
+ id('scoreNext').onclick=()=>{followRoute=false;date(plus(day,1),false);};
+ id('scoreInput').onchange=()=>{followRoute=false;date(id('scoreInput').value,false);};
  id('scoreRefresh').onclick=()=>load(true);
  for(const b of filters)b.onclick=()=>{mode=b.dataset.status;expanded=false;render()};
  document.addEventListener('silver-league',e=>choose(e.detail));
  function tick(){
   if(document.hidden)return;
-  if(auto&&day!==today()){date(today(),true);return}
+  if(followRoute){const next=routeDate();if(day!==next){date(next,!isHome());return}}
+  else if(auto&&day!==today()){date(today(),true);return}
   const live=events.some(e=>phase(e)==='live');
   if(!last||failed||Date.now()-last>=(live?14000:day===today()?59000:300000))load();
  }

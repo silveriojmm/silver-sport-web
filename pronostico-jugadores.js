@@ -68,7 +68,7 @@
    if(badge){const stat=statsBox('Acierto histórico','');stat.lastElementChild.replaceChildren(badge);dl.append(stat);}sec.append(dl);
    const reasons=mk('div','','ss-fp-reasons');
    for(const [label,value,cls] of [['A favor',data.pro,'sf18-pro'],['En contra',data.con,'sf18-con']]){
-     const b=mk('section','',cls);b.append(mk('h4',label),mk('p',value||'Sin nota en el pronóstico.'));const extra=label==='A favor'?data.proExtra:data.conExtra;if(extra&&extra!==value)b.append(mk('p',extra));reasons.append(b);
+     const b=mk('section','',cls);b.append(mk('h4',label),mk('p',value||'Sin nota en el pronóstico.'));const extra=label==='A favor'?data.proExtra:data.conExtra;const detail=extra?.startsWith(value)?extra.slice(value.length).trim():extra;if(detail)b.append(mk('p',detail));reasons.append(b);
    }sec.append(reasons);
    const bar=mk('div','','ss-fp-range');bar.setAttribute('aria-label','Partidos del corte');bar.setAttribute('role','group');
    const list=mk('ol','','ss-fp-games'),range=[5,10].map(n=>{const b=mk('button','Últimos '+n);b.type='button';b.onclick=()=>draw(n);bar.append(b);return {n,b};});
