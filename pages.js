@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),main=$('inicio'),nav=document.querySelector('.dock'),hero=document.querySelector('.sports-hero');
  const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#ic-'+id+'"/></svg>';
  nav.setAttribute('aria-label','Navegación móvil');
- nav.innerHTML='<a href="#inicio">'+icon('house')+'Inicio</a><a class="special" href="#mi-boleto">'+icon('ticket')+'Mi boleto</a><a href="#analizador">'+icon('chart')+'Análisis</a><a href="#marcadores">'+icon('board')+'Resultados</a>';
+ nav.innerHTML='<a href="#inicio">'+icon('house')+'Inicio</a><a class="special" href="#mi-boleto">'+icon('ticket')+'MI BOLETO</a><a href="#analizador">'+icon('chart')+'Análisis</a><a href="#marcadores">'+icon('board')+'Resultados</a>';
  const [homeLink,ticketLink,analysisLink,scoreLink]=nav.children;nav.replaceChildren(homeLink,scoreLink,ticketLink,analysisLink);
  const pick=document.createElement('nav');pick.setAttribute('aria-label','Liga de mi boleto');pick.className='pickLeague';pick.innerHTML='<a href="#mi-boleto">NBA</a><a href="#mlb-boleto">MLB</a><a href="#nhl-boleto">NHL</a>';main.prepend(pick);
  const leagues=document.querySelector('.league-rail');
@@ -71,6 +71,7 @@
   navAi.href=$('analysisAiLink').href;
   document.querySelector('.toChat').href=navAi.href;
   for(const a of document.querySelectorAll('.sports-nav a,.dock a,#analysisNav a')){
+   if(a.id==='navPortfolio'){a.removeAttribute('aria-current');continue;}
    const isCurrent=a.classList.contains('nav-silver-ai')?false:a.hash==='#inicio'?home:a.hash==='#marcadores'?score&&!home:a.hash.endsWith('-boleto')?ticket:a.id==='forecastLink'?forecast:a.id==='rankLink'?rank:a.id==='individualLink'?individual:a.closest('#analysisNav')?ai:analysis;
    if(isCurrent)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
