@@ -10,7 +10,7 @@
 .top .sports-nav #navPortfolio{color:#91e8ef;border:1px solid #345969;border-radius:9px;font-weight:800}
 #navPortfolio:focus-visible,#portafolio-en-portada .ss-portfolio:focus-visible{outline:3px solid #80e3ea;outline-offset:3px}
 @media(max-width:780px){
- .top .sports-nav #navPortfolio{display:inline-flex;min-height:40px;align-items:center;font-size:.74rem;padding:.32rem .45rem}
+ .top .sports-nav a#navPortfolio[href]{display:inline-flex;min-height:40px;align-items:center;font-size:.74rem;padding:.32rem .45rem}
  .top #navTicket{font-size:.74rem;padding:.45rem .5rem}
  .top .sports-nav{gap:.3rem}
  #portafolio-en-portada .ss-portfolio{grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:11px}
