@@ -11,7 +11,7 @@
  const nodes=new Map();
  const lineNumber=new Intl.NumberFormat('es-DO',{maximumFractionDigits:2});
  const requestedDate=new URLSearchParams(location.search).get('fecha');
- const isHome=()=>!location.hash||location.hash==='#inicio';
+ const isHome=()=>!SilverRoute.hash||SilverRoute.hash==='#inicio';
  const routeDate=()=>isHome()?plus(today(),-1):today();
  const explicitDate=/^\d{4}-\d{2}-\d{2}$/.test(requestedDate||'')&&Number.isFinite(Date.parse(requestedDate))?requestedDate:null;
  const startDay=explicitDate||routeDate();
@@ -66,7 +66,7 @@
  function toggle(e){
   const k=key(e);
   if(followed(e)){
-   location.hash='explorar';id('extra')?.firstElementChild?.click();return;
+   SilverRoute.go('explorar');id('extra')?.firstElementChild?.click();return;
   }else if(selected.has(k))selected.delete(k);else selected.add(k);
   try{localStorage.setItem('ss-games',JSON.stringify([...selected].slice(-150)))}catch{}
   render();
@@ -140,7 +140,7 @@
   const query=normalize(search.value);
   const list=events.filter(e=>(mode==='all'||phase(e)===mode||mode==='fav'&&isFav(e))&&(!query||clubs(e).some(x=>normalize([x.team?.displayName,x.team?.abbreviation,x.team?.shortDisplayName].join(' ')).includes(query))))
     .sort((a,b)=>Number(isFav(b))-Number(isFav(a))||order[phase(a)]-order[phase(b)]||Date.parse(a.date)-Date.parse(b.date));
-  const limit=(!location.hash||location.hash==='#inicio')&&!query&&mode==='all'?4:Infinity;
+  const limit=(!SilverRoute.hash||SilverRoute.hash==='#inicio')&&!query&&mode==='all'?4:Infinity;
   showAll.hidden=list.length<=limit;
   showAll.textContent=expanded?'Ver menos':'Ver la jornada completa ('+list.length+')';
   showAll.setAttribute('aria-expanded',String(expanded));
@@ -198,5 +198,5 @@
  document.addEventListener('silver-view',()=>{if(last)render();else if(!flight){status.textContent='Consultando la cartelera…';status.hidden=false}tick()});
  setInterval(tick,15000);document.addEventListener('visibilitychange',tick);
  window.addEventListener('online',()=>load());window.addEventListener('offline',()=>{failed=true;setStatus()});
- choose(location.hash.match(/^#(mlb|nhl)(?:-|$)/)?.[1]||'nba');
+ choose(SilverRoute.hash.match(/^#(mlb|nhl)(?:-|$)/)?.[1]||'nba');
 })();

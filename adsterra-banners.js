@@ -44,7 +44,7 @@
  }
  const policy={inicio:['lidom-games','after'],marcadores:['marcadores','append'],nba:['marcadores','append'],mlb:['marcadores','append'],nhl:['marcadores','append'],lidom:['lidom-games','after'],noticias:['news-items','after'],multimedia:['multimedia','append'],pronostico:['pronostico','append'],analizador:['pronostico','append'],'analizador-chat':['analizador-chat','append'],ranking:['nbaPanel','append'],individual:['analysisNav','after'],boleto:['primaryTicket','after']};
  function target(){
-  let route=location.hash.slice(1)||'inicio';
+  let route=SilverRoute.hash.slice(1)||'inicio';
   if(/^noticias-(nba|mlb|nhl|lidom)$/.test(route))route='noticias';
   if(/^((mi|mlb|nhl)-boleto|historial|avisos)$/.test(route))route='boleto';
   if(/^(mlb|nhl)-analisis$/.test(route))route='analizador-chat';
@@ -117,7 +117,7 @@
  function presentNotice(){if((!preference||(preference==='yes'&&!adverticaConsent)||urlNotice)&&showNotice())urlNotice=false;}
  document.addEventListener('visibilitychange',presentNotice);
  presentNotice();
- window.addEventListener('hashchange',()=>requestAnimationFrame(sync));
+ window.addEventListener('silver-route',()=>requestAnimationFrame(sync));
  document.addEventListener('silver-view',()=>requestAnimationFrame(sync));
  document.addEventListener('visibilitychange',()=>{load();loadAdvertica();});
  window.addEventListener('resize',()=>requestAnimationFrame(sync),{passive:true});

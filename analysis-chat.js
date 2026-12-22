@@ -204,6 +204,6 @@ const SilverChatQuery=(()=>{
  for(const b of panel.querySelectorAll('[data-chat-prompt]'))b.addEventListener('click',()=>ask(b.dataset.chatPrompt));
  form.addEventListener('submit',e=>{e.preventDefault();ask(input.value);});
  document.getElementById('chatJump')?.addEventListener('click',()=>{panel.open=true;});
- const openChat=()=>{if(location.hash==='#analizador-chat')panel.open=true;};
- window.addEventListener('hashchange',openChat);openChat();
+ const openChat=()=>{if(SilverRoute.hash==='#analizador-chat')panel.open=true;};
+ window.addEventListener('silver-route',openChat);openChat();
 })();

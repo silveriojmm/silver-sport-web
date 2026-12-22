@@ -43,7 +43,7 @@
   if(!clip||!/^[-_A-Za-z0-9]{11}$/.test(clip.id))return null;
   const card=document.createElement('article');card.className='media-card score-recap';
   const heading=document.createElement('h3');heading.textContent='Resumen en video';card.append(heading);
-  const href='?'+new URLSearchParams({liga:league,fecha:date})+'#multimedia';
+  const href=SilverRoute.url('multimedia','?'+new URLSearchParams({liga:league,fecha:date}));
   const link=document.createElement('a');link.href=href;link.textContent='Ver el resumen en Multimedia';
   if(!clip.embed){card.append(link);return card;}
   const details=document.createElement('details'),button=document.createElement('summary'),slot=document.createElement('div');
@@ -148,7 +148,7 @@
   for(const slot of slots)if(!players.has(slot))mountPlayer(slot);
  }
  function syncFeatured(){
-  const page=location.hash.slice(1);
+  const page=SilverRoute.hash.slice(1);
   const home=page==='inicio';
   for(const card of featuredCards)card.hidden=(!home&&card.dataset.featuredLeague!==page)||card.dataset.previewUnavailable==='true';
   featured.hidden=(!home&&!['nba','lidom','nhl'].includes(page))||featuredCards.every(card=>card.hidden);
@@ -176,7 +176,7 @@
  filters.forEach(button=>button.addEventListener('click',()=>filter(button.dataset.mediaFilter)));
  const requestedLeague=params.get('liga');
  filter(filters.some(button=>button.dataset.mediaFilter===requestedLeague)?requestedLeague:'nba');
- window.addEventListener('hashchange',syncFeatured);
+ window.addEventListener('silver-route',()=>{if(SilverRoute.route()==='multimedia'){const params=new URLSearchParams(location.search);const d=params.get('fecha')||'';const l=params.get('liga');if(dateInput&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d)))dateInput.value=d;if(filters.some(b=>b.dataset.mediaFilter===l))filter(l);else syncArchive();}syncFeatured();});
  document.addEventListener('silver-view',syncFeatured);
  syncFeatured();
  document.addEventListener('DOMContentLoaded',syncPlayers,{once:true});

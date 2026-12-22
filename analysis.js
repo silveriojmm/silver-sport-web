@@ -127,7 +127,7 @@ function draw(){
    const q=$('chatQuestion');
    if(q.disabled)return;
    q.value='Analiza esta línea de '+r.subject+' en '+labels[r.stat]+', '+dirs[r.direction].toLowerCase()+' '+fmt(r.line)+'. Los últimos '+data.length+' resultados, del más reciente al más antiguo, fueron '+data.slice().reverse().map(x=>x.value).join(' · ')+'. La línea tuvo '+$('wins').textContent+' aciertos. Explica la variación y los límites de esta muestra.';
-   $('chatSchedule').checked=false;location.hash='analizador-chat';
+   $('chatSchedule').checked=false;SilverRoute.go('analizador-chat');
   };
   for(const n of [5,10])$('f'+n).setAttribute('aria-pressed',String(n===count));
 }

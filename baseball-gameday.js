@@ -429,7 +429,7 @@
   dlg.append(rail,hero,tools,media,body);
   dlg.addEventListener('close',()=>{const x=session;session=null;if(x){clearTimeout(x.timer);x.controller?.abort();x.portraitAbort?.abort();x.mediaAbort?.abort();for(const c of x.historyRequests)c.abort();clearMedia();if(x.returnTo?.isConnected)x.returnTo.focus();}});
   document.addEventListener('visibilitychange',()=>{if(!session)return;clearTimeout(session.timer);if(!document.hidden)request(session);});
-  window.addEventListener('hashchange',()=>{if(dlg.open)dlg.close();});
+  window.addEventListener('silver-route',()=>{if(dlg.open)dlg.close();});
   document.body.append(dlg);
  }
  function clearMedia(){media.replaceChildren();media.hidden=true;}

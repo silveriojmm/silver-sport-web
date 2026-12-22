@@ -123,12 +123,12 @@ const rankFilter=make('label','Estadística');rankFilter.append(statFilter);$('r
 statFilter.onchange=()=>{for(const [i,c] of configs.entries())cards[i].head.parentNode.hidden=!!statFilter.value&&statFilter.value!==c.k};
 for(const [i,c] of configs.entries())cards[i].head.textContent=cards[i].label+' · '+titleLine(c.dir,c.line);
 async function runRank(n){
- if(running)return;running=true;loaded=0;const needsPage=location.hash==='#ranking';failed=0;count=0;sample=[];groups=[];for(const card of cards)card.result.replaceChildren();msg.textContent='Buscando partidos finalizados…';$('rankGames').disabled=true;$('rankGo').disabled=true;
+ if(running)return;running=true;loaded=0;const needsPage=SilverRoute.hash==='#ranking';failed=0;count=0;sample=[];groups=[];for(const card of cards)card.result.replaceChildren();msg.textContent='Buscando partidos finalizados…';$('rankGames').disabled=true;$('rankGo').disabled=true;
  try{
  const now=Date.now(),start=now-35*86400000;
  const found=new Map();
  for(let i=0;i<35;i+=5){
- if(needsPage&&location.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
+ if(needsPage&&SilverRoute.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
  if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
  const days=await Promise.all(Array.from({length:5},(_,j)=>get('scoreboard?dates='+day(now-(i+j)*86400000)+'&limit=100').catch(()=>{failed++;return {}})));
  for(const data of days)for(const e of data.events||[])if(/^\d+$/.test(e.id)&&(e.status?.type?.completed||e.status?.type?.state==='post')&&e.season?.type!==1&&Date.parse(e.date)<=now&&Date.parse(e.date)>=start)found.set(e.id,e);
@@ -139,7 +139,7 @@ async function runRank(n){
  if(!events.length)throw Error('No hay partidos finalizados en la muestra.');
  const played=new Map();
  for(let i=0;i<events.length;i+=5){
- if(needsPage&&location.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
+ if(needsPage&&SilverRoute.hash!=='#ranking'){running=false;msg.textContent='Cálculo pausado.';return}
  if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
  const group=events.slice(i,i+5);
  const rows=await Promise.all(group.map(e=>box(e).catch(()=>{failed++;return []})));
@@ -180,6 +180,6 @@ async function favorites(q,n){
 window.SilverRanking={favorites};
 $('rankGo').onclick=rank;
 for(const id of ['rankGames'])$(id).onchange=()=>{hitOptions();if(!running&&loaded<Number($('rankGames').value))rank();else paint()};
-function init(){if(!running&&(!loaded||Date.now()-loadedAt>600000)&&location.hash==='#ranking')rank()}
-window.addEventListener('hashchange',init);init();if(location.hash==='#ranking')area.hidden=false;
+function init(){if(!running&&(!loaded||Date.now()-loadedAt>600000)&&SilverRoute.hash==='#ranking')rank()}
+window.addEventListener('silver-route',init);init();if(SilverRoute.hash==='#ranking')area.hidden=false;
 })();

@@ -5,9 +5,7 @@ const tips=[...document.querySelectorAll('#mi-boleto>p:not([id]),#ticketSetup>p.
 document.querySelectorAll('.filterheader .sub,.hero-copy>.sub,#intro .sub,#apiGames .notice').forEach(p=>fold(p,'Cómo funciona'));
 const quick=make('nav');quick.id='quick';quick.innerHTML='<a href="#explorar">Explorar</a><a href="#historial">Historial NBA</a><a href="#avisos">Avisos</a>'; $('primaryTicket').after(quick);
 const dock=make('nav',null,'dock');dock.innerHTML='<a href="#marcadores">Marcadores</a><a class="special" href="#mi-boleto">Mi boleto</a><a href="#analizador">Análisis</a>';document.body.append(dock);
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||a.hash!==location.hash)return;
- if(['#avisos','#historial','#explorar'].includes(a.hash)){const t=$(a.hash.slice(1));if(t?.tagName==='DETAILS')t.open=true;t?.scrollIntoView()}else window.scrollTo({top:0})});
-const panel=make('section',null,'panel');panel.id='explorar';panel.innerHTML='<div class="eyebrow">SILVER SPORT · NBA</div><h2>Explorar la NBA</h2><div id="extra"></div><div id="extraBody" aria-live="polite"></div>'; $('quick').after(panel);
+const panel=make('section',null,'panel');panel.id='explorar';panel.hidden=true;panel.innerHTML='<div class="eyebrow">SILVER SPORT · NBA</div><h2>Explorar la NBA</h2><div id="extra"></div><div id="extraBody" aria-live="polite"></div>'; $('pronostico').after(panel);
 const out=$('extraBody'),base='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 let fav=[];function read(){try{const v=JSON.parse(localStorage.getItem('ss-fav')||'[]');fav=Array.isArray(v)?v.map(String):[]}catch{fav=[]}}read();
 const favRank=t=>Number(fav.includes(String(t.id)));

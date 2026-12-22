@@ -26,8 +26,8 @@ async function open(l,force=false,scroll=true){
  }catch{if(n!==seq)return;time.textContent='No se pudieron cargar las posiciones. Pulsa Actualizar tabla para reintentar.';if(cache[l])try{draw(cache[l].data);time.textContent='Última tabla disponible. No se pudo actualizar.'}catch{}}
 }
 function hide(){seq++;panel.hidden=true;group=0;launch.setAttribute('aria-expanded','false')}
-const current=()=>$('navTicket').hash.match(/mlb|nhl/)?.[0]||'nba';
-launch.onclick=()=>open(current());refresh.onclick=()=>open(league,true);back.onclick=()=>{if(location.hash!=='#nba')hide();$('marcadores').scrollIntoView()};function updatePage(){hide();if(location.hash==='#nba')open('nba',false,false)}window.addEventListener('hashchange',updatePage);updatePage();
-for(const section of document.querySelectorAll('.homeScores')){const a=section.querySelector('a'),b=make('button','Posiciones');b.onclick=()=>{group=0;open(a.hash.slice(1))};a.before(b)}
+const current=()=>SilverRoute.anchor($('navTicket')).match(/mlb|nhl/)?.[0]||'nba';
+launch.onclick=()=>open(current());refresh.onclick=()=>open(league,true);back.onclick=()=>{if(SilverRoute.hash!=='#nba')hide();$('marcadores').scrollIntoView()};function updatePage(){hide();if(SilverRoute.hash==='#nba')open('nba',false,false)}window.addEventListener('silver-route',updatePage);updatePage();
+for(const section of document.querySelectorAll('.homeScores')){const a=section.querySelector('a'),b=make('button','Posiciones');b.onclick=()=>{group=0;open(SilverRoute.anchor(a).slice(1))};a.before(b)}
 const existing=[...$('extra').children].find(x=>x.textContent==='Clasificación');if(existing){existing.textContent='Posiciones';existing.onclick=()=>open('nba')}
 })();

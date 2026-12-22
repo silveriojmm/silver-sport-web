@@ -102,7 +102,7 @@ function onLeague(l){
   document.dispatchEvent(new CustomEvent('silver-league',{detail:l}));
 }
 function route(){
-  const token=location.hash.slice(1),l=/^(mlb|nhl)(?:-.*)?$/.test(token)?token.split('-')[0]:token==='marcadores'&&current?current:'nba';
+  const token=SilverRoute.hash.slice(1),l=/^(mlb|nhl)(?:-.*)?$/.test(token)?token.split('-')[0]:token==='marcadores'&&current?current:'nba';
   if(current!==l){
     const rev=++revision;current=l;teams=[];roster=[];onLeague(l);
     if(l!=='nba'){build(l);by('primaryTicket').append(by(l+'-boleto'));init(l,rev);}
@@ -330,7 +330,7 @@ async function readImage(l){
       ocr??=new Promise((ok,no)=>{const sc=el('script');sc.src='./tesseract.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc);}).catch(e=>{ocr=null;throw e;});
       await ocr;
     }
-    const baseUrl=new URL('./',location.href).href;
+    const baseUrl=SilverRoute.root.href;
     const board=get(l,'scoreboard?dates='+date.replaceAll('-','')).catch(()=>null);
     worker=await window.Tesseract.createWorker('eng',1,{workerPath:baseUrl+'worker.min.js',corePath:baseUrl,langPath:baseUrl,workerBlobURL:false,logger:m=>{if(still()&&m.status==='recognizing text')set('slTicketStatus','Leyendo captura… '+Math.round((m.progress??0)*100)+' %');}});
     const texts=[];for(const f of files)texts.push((await worker.recognize(f)).data?.text||'');
@@ -456,7 +456,7 @@ async function updateTickets(force=''){
   }finally{refreshBusy=false;if(current!=='nba')render(current);if(queuedTicket){const q=queuedTicket;queuedTicket='';queueMicrotask(()=>updateTickets(q));}}
 }
 let queuedTicket='';
-window.addEventListener('hashchange',route);
+window.addEventListener('silver-route',route);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updateTickets();});
 setInterval(()=>{if(document.visibilityState==='visible')updateTickets();},15000);
 route();

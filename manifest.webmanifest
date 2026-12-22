@@ -38,7 +38,7 @@
   "shortcuts": [
     {
       "name": "Mi boleto",
-      "url": "/#mi-boleto",
+      "url": "/mi-boleto/",
       "icons": [
         {
           "src": "/silver-sport-192.png",
@@ -48,15 +48,15 @@
     },
     {
       "name": "Noticias",
-      "url": "/#noticias"
+      "url": "/noticias/"
     },
     {
       "name": "Pelota invernal",
-      "url": "/#lidom"
+      "url": "/lidom/"
     },
     {
       "name": "Silver IA",
-      "url": "/#analizador-chat"
+      "url": "/silver-ia/"
     }
   ]
 }

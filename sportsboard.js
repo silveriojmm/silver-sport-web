@@ -47,7 +47,7 @@
   league=target;request++;inFlight=false;shownDate='';strip.replaceChildren();
   byId('scoreTitle').textContent='Marcadores '+target.toUpperCase();status.textContent='Consultando la cartelera…';status.hidden=false;load();
  }
- document.addEventListener('silver-league',e=>choose(e.detail));choose(location.hash.match(/^#(mlb|nhl)(?:-|$)/)?.[1]||'nba');
+ document.addEventListener('silver-league',e=>choose(e.detail));choose(SilverRoute.hash.match(/^#(mlb|nhl)(?:-|$)/)?.[1]||'nba');
  setInterval(()=>{if(document.visibilityState==='visible'&&!strip.contains(document.activeElement))load();},30000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load();});
 })();

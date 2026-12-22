@@ -325,7 +325,7 @@ $('ticketImage').onchange=async()=>{
   const view=await keepPhotos(owner,files).catch(()=>{saved=false;return null;});
   if(seq!==ocrJob)return;
   if(view)render();
-  const lib=await ocrLibrary(),base=new URL('./',location.href).href;
+  const lib=await ocrLibrary(),base=SilverRoute.root.href;
   worker=await lib.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,logger:m=>{
    if(seq===ocrJob&&m.status==='recognizing text')set('ticketImportStatus','Leyendo captura… '+Math.round((m.progress||0)*100)+' %');
   }});

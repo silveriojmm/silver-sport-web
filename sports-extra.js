@@ -11,8 +11,8 @@
  const hourFmt=new Intl.DateTimeFormat('es-DO',{timeZone:zone,hour:'numeric',minute:'2-digit'});
  const newsFmt=new Intl.DateTimeFormat('es-DO',{timeZone:zone,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
  const trails={nba:'basketball/nba',mlb:'baseball/mlb',nhl:'hockey/nhl'};
- const active=id=>location.hash==='#'+id;
- const home=()=>!location.hash||active('inicio');
+ const active=id=>SilverRoute.hash==='#'+id;
+ const home=()=>!SilverRoute.hash||active('inicio');
  const today=()=>dayFmt.format(new Date());
  const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'));
  const element=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
@@ -289,7 +289,7 @@
   newsFlight.set(key,task);return task
  }
  let coverSeq=0,coverStory='',coverDate='';
- const coverLeague=()=>{const key=location.hash.slice(1);return ['nba','mlb','nhl','lidom'].includes(key)?key:(!key||key==='inicio'?'nba':'');};
+ const coverLeague=()=>{const key=SilverRoute.hash.slice(1);return ['nba','mlb','nhl','lidom'].includes(key)?key:(!key||key==='inicio'?'nba':'');};
  const lidArticle='https://lidom.com/estrellas-orientales/estrellas-vencen-4-1-a-aguilas-y-reducen-a-tres-su-numero-magico-para-ganar-la-serie-regular-103699.html';
  const lidImage='https://lidom.com/media/uploads/2026/12/Oscar-de-la-Cruz_-vs-Aguilas.-vencieron-4-1_2026-12-15-at-9.50.44-PM_Cedida-por-Aguilas-Cibaenas-OG.jpg';
  const lidSeed={title:'Estrellas vencen 4-1 a las Águilas y se acercan al primer lugar',url:lidArticle,time:Date.parse('2026-12-15T22:47:32-03:00'),photo:lidImage,league:'lidom',rumor:false,credit:'Cedida por Águilas Cibaeñas · LIDOM',lang:'es',sample:true};
@@ -437,7 +437,7 @@
   language.value=edition;
   try{localStorage.setItem('silver-news-language',edition)}catch{}
   shownNews=10;
-  if(active('noticias')||/^#noticias-(nba|mlb|nhl|lidom)$/.test(location.hash))loadNews();
+  if(active('noticias')||/^#noticias-(nba|mlb|nhl|lidom)$/.test(SilverRoute.hash))loadNews();
   cover();
  };
  league.onchange=()=>{shownNews=10;loadNews()};
@@ -450,12 +450,12 @@
   if(view&&view!==previousLidomView)defaultLidomDate();
   previousLidomView=view;
   if(view)loadLidom();
-  const selected=location.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
+  const selected=SilverRoute.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();
   cover();
  };
- window.addEventListener('hashchange',route);route();
+ window.addEventListener('silver-route',route);route();
  setInterval(()=>{if(!document.hidden&&coverLeague())cover()},180000);
  const refreshLidom=()=>{
   if(document.hidden||!(active('lidom')||home()))return;
