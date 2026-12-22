@@ -77,8 +77,195 @@ En la revisión del repositorio inmediatamente anterior a este README (commit n�
 | pronostico-jugadores.css | Diálogo interactivo de ficha del jugador (.ss-forecast-player, máximo 720px de ancho y 92dvh de alto) y estados de foco y hover. |
 | adsterra-banners.css | Ancho máximo, alineación, banner iframe y cuadro de consentimiento; incluye ajuste a 350px. |
 | portafolio-enlace.css | Tarjeta del portafolio en portada/pie, Grid, recorte de imagen, espacios y media queries de 780/390/340px. |
+| pf-jm-estilo.css | Sistema de estilos complementario del portafolio, variables de color, paneles, tarjetas y diseño adaptable; animaciones de entrada de títulos (title-in), acento (accent-in) y tarjetas (enter), condicionadas por movimiento reducido. |
+
+En el portafolio incrustado en portafolio.html, la onda de colores que acompaña a los títulos está dibujada en **SVG** y animada con CSS: clases .sea-blue, .sea-red, .sea-white, y @keyframes swell. La animación desplaza y deforma las ondas mediante translate y scaleY; el efecto respeta prefers-reduced-motion. Además, el subrayado de navegación usa linear-gradient y scaleX. SVG es un formato de gráficos vectoriales basado en XML; CSS controla movimiento y apariencia.
 
 Editar primero el módulo visual correspondiente y probar la cascada completa; no duplicar reglas globales si basta una regla localizada. Mantener contraste de texto, focus-visible, movimiento reducido y desplazamiento de tablas en móvil.
+
+## Inventario de archivos por lenguaje (revisión auditada)
+
+| Lenguaje o formato | Archivos | Líneas propias |
+|---|---:|---:|
+| JavaScript | 33 | 5,185 |
+| CSS | 10 | 1,184 |
+| HTML | 6 | 1,759 |
+| SVG/XML gráfico | 8 | 40 |
+| JSON/configuración (manifiesto y asociación) | 2 | 63 |
+| **Total** | **59** | **8,231** |
+
+Tesseract y sus cuatro archivos distribuidos suman otras 572 líneas físicas y no se atribuyen al código propio. También hay imágenes, iconos, modelos OCR, licencias y archivos de configuración de publicación que no se cuentan como código. El CSS y JavaScript incrustado dentro de HTML se contabilizan en el HTML que los contiene.
+
+### JavaScript: inventario individual
+
+| Archivo | Líneas físicas | Función |
+|---|---:|---|
+| `adsterra-banners.js` | 125 | Consentimiento, carga y aislamiento de anuncios |
+| `advertica-frame.js` | 25 | Inicio del banner Advertica tras consentimiento |
+| `analysis-chat.js` | 209 | Interfaz de consultas deportivas |
+| `analysis.js` | 272 | Cálculos estadísticos y cobertura de líneas |
+| `baseball-gameday.js` | 548 | Fichas y eventos de béisbol |
+| `browser-background.js` | 125 | Avisos web y registro de disponibilidad |
+| `demo.js` | 22 | Interacciones y datos de demostración |
+| `feed.js` | 147 | Consulta y preparación de fuentes |
+| `ficha.js` | 297 | Detalle de encuentros y estadísticas |
+| `install-v18.js` | 118 | Experiencia de instalación PWA |
+| `install.js` | 51 | Controles de instalación |
+| `league-teams.js` | 1 | Diccionario de equipos y ligas |
+| `leagues.js` | 463 | Calendarios, ligas y resultados |
+| `line-controls.js` | 44 | Entrada y controles de líneas |
+| `matchdesk-v20.js` | 202 | Marcadores y presentación por estados |
+| `multimedia.js` | 184 | Galería y navegación multimedia |
+| `nba-resumenes.js` | 118 | Recursos de resúmenes NBA |
+| `pages.js` | 85 | Navegación entre pantallas |
+| `pf-jm-habilidades.js` | 94 | Interacciones del portafolio |
+| `player-history.js` | 99 | Historial de estadísticas de jugador |
+| `portraits.js` | 37 | Gestión de imágenes de jugadores |
+| `pronostico-acierto.js` | 38 | Marcación de resultados en pronóstico |
+| `pronostico-jugadores.js` | 149 | Fichas y visualizaciones del pronóstico |
+| `ranking.js` | 185 | Clasificaciones y cálculos de rendimiento |
+| `season-leaders.js` | 162 | Líderes estadísticos de temporada |
+| `silver.js` | 42 | Interacción general y navegación |
+| `sports-extra.js` | 467 | Vistas deportivas adicionales y controles |
+| `sportsboard.js` | 53 | Tablero deportivo |
+| `standings.js` | 33 | Clasificaciones de liga |
+| `sw.js` | 64 | Service worker y caché de PWA |
+| `teams.js` | 1 | Datos de referencia de equipos |
+| `ticket-alerts.js` | 79 | Seguimiento y avisos de selecciones |
+| `ticket.js` | 646 | OCR, validación y seguimiento de Mi boleto |
+
+### CSS: inventario por archivo
+
+| Archivo | Líneas físicas |
+|---|---:|
+| `adsterra-banners.css` | 24 |
+| `court.css` | 229 |
+| `multimedia.css` | 42 |
+| `pf-jm-estilo.css` | 269 |
+| `portafolio-enlace.css` | 20 |
+| `pronostico-jugadores.css` | 14 |
+| `season-leaders.css` | 30 |
+| `silver.css` | 145 |
+| `sports-extra.css` | 232 |
+| `sportsboard.css` | 179 |
+
+### HTML y archivos de asociación / instalación
+
+| Archivo | Líneas físicas | Responsabilidad |
+|---|---:|---|
+| `.well-known/assetlinks.json` | 1 | Asociación dominio/aplicación Android |
+| `advertica-frame.html` | 8 | Contenedor aislado del anuncio |
+| `index.html` | 291 | Entrada web principal y secciones deportivas |
+| `manifest.webmanifest` | 62 | Metadatos de instalación PWA |
+| `portafolio.html` | 1426 | Portafolio profesional y sus estilos incrustados |
+| `privacidad.html` | 32 | Avisos de privacidad |
+| `ss-banner-320.html` | 1 | Marco del formato pequeño |
+| `ss-banner-728.html` | 1 | Marco del formato ancho |
+
+### Árbol completo de la revisión base (97 archivos)
+
+```text
+silver-sport-web/
+  .nojekyll
+  .well-known/assetlinks.json
+  CNAME
+  TESSDATA-LICENSE
+  TESSERACT-CORE-LICENSE
+  TESSERACT-JS-LICENSE.md
+  ads.txt
+  adsterra-banners.css
+  adsterra-banners.js
+  advertica-frame.html
+  advertica-frame.js
+  analysis-chat.js
+  analysis.js
+  app-192.png
+  app-512.png
+  app-maskable.png
+  baseball-gameday.js
+  browser-background.js
+  court.css
+  demo.js
+  eng.traineddata.gz
+  equipo-lidom-667.svg
+  equipo-lidom-668.svg
+  equipo-lidom-669.svg
+  equipo-lidom-670.svg
+  equipo-lidom-671.svg
+  equipo-lidom-672.svg
+  favicon.ico
+  feed.js
+  ficha.js
+  index.html
+  install-v18.js
+  install.js
+  league-teams.js
+  leagues.js
+  liga-lidom.png
+  liga-mlb.png
+  liga-nba.png
+  liga-nhl.png
+  line-controls.js
+  manifest.webmanifest
+  matchdesk-v20.js
+  multimedia.css
+  multimedia.js
+  nba-resumenes.js
+  pages.js
+  pf-jm-escena-calidad-oscuro.webp
+  pf-jm-escena-com-oscuro.webp
+  pf-jm-escena-datos-oscuro.webp
+  pf-jm-escena-diseno-rostro.webp
+  pf-jm-escena-ia-oscuro.webp
+  pf-jm-escena-infra-oscuro.webp
+  pf-jm-escena-plan-oscuro.webp
+  pf-jm-escena-presentaciones-rostro.webp
+  pf-jm-escena-web-oscuro.webp
+  pf-jm-estilo.css
+  pf-jm-habilidades.js
+  pf-jm-jose-manuel-traje-perfil.png
+  pf-jm-silver-sport.png
+  pf-jm-silver-trading.png
+  pf-jm-urbana-magazine.png
+  player-history.js
+  portafolio-enlace.css
+  portafolio-miniatura.webp
+  portafolio-whatsapp.jpg
+  portafolio.html
+  portraits.js
+  privacidad.html
+  pronostico-acierto.js
+  pronostico-jugadores.css
+  pronostico-jugadores.js
+  ranking.js
+  season-leaders.css
+  season-leaders.js
+  silver-sport-192.png
+  silver-sport-512.png
+  silver-sport-maskable.png
+  silver-sport-whatsapp.jpg
+  silver-sport.svg
+  silver-spotlight-ball.svg
+  silver.css
+  silver.js
+  sports-extra.css
+  sports-extra.js
+  sportsboard.css
+  sportsboard.js
+  ss-banner-320.html
+  ss-banner-728.html
+  standings.js
+  sw.js
+  teams.js
+  tesseract-core-lstm.wasm.js
+  tesseract-core-simd-lstm.wasm.js
+  tesseract.min.js
+  ticket-alerts.js
+  ticket.js
+  worker.min.js
+```
+
+La carpeta de trabajo original mantiene archivos a nivel de raíz para publicación estática. La subcarpeta .well-known contiene la asociación de dominio. El README se añade a esta estructura, no sustituye ningún archivo de la aplicación.
 
 ### Flujos principales
 
