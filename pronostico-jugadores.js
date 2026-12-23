@@ -126,13 +126,13 @@
    const historic=text(h).match(/\b\d{1,3}(?:[.,]\d+)?\s*% histórico\b/u)?.[0];
    const badge=hitBadge(historic);if(badge)addCardBadge(h,badge);
  }
- for(const h of root.querySelectorAll('.sf18-review-card h4, .sf17-detail h4, p.forecast-label, tr[data-ranking-state] td > .forecast-label')){
+ for(const h of root.querySelectorAll('.sf18-review-card h4, .sf17-detail h4, p.forecast-label, tr[data-ranking-state] td > .forecast-label, .sf9-milestone-card h4, .sf9-favorite-card h4.forecast-label')){
    if(h.closest('.sf18-review-card')){
      const badge=hitBadge(teamHistorical(h));if(badge)addCardBadge(h,badge);
    }
    const code=[...h.querySelectorAll('img')].map(i=>i.getAttribute('src')?.match(photoRx)?.[1]).find(id=>ids.has(id));
    if(!code)continue;const profile=ids.get(code);
-   const market=tidy(h.closest('.forecast-market')?.querySelector('h3')?.textContent);
+   const market=tidy(h.closest('.sf9-pair')?.querySelector('h4')?.textContent||h.closest('.forecast-market')?.querySelector('h3')?.textContent);
    const selection=profile.markets.find(m=>m.market===market)||profile.markets.find(m=>{const line=m.line.match(/(?:Más|Menos) [0-9.]+ [A-Z0-9]+/u)?.[0];return line&&text(h).includes(line);});
    if(selection&&h.closest('.sf18-review-card')){const card=h.closest('.sf18-review-card');selection.proExtra=text(card.querySelector('.sf18-pro p'));selection.conExtra=text(card.querySelector('.sf18-con p'));}
    if(h.closest('.sf18-review-card')&&!h.querySelector('.ss-fp-hit')){
@@ -146,4 +146,34 @@
    if(/^(?:H[34]|P)$/.test(target.tagName)){b.append(...target.childNodes);target.append(b);}else{target.replaceWith(b);b.append(target);}
    b.onclick=()=>open(profile,data,b);
  }
+})();
+;(()=>{
+ const root=document.getElementById('pronostico');
+ if(!root||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const headings=[...root.querySelectorAll('.sf17-head h2,.sf9-title h3,.sf9-pair>h4')];
+ const timers=new WeakMap();
+ for(const title of headings){
+  const label=title.textContent.trim();if(!label)continue;
+  title.setAttribute('aria-label',label);
+  const f=document.createDocumentFragment();let i=0;
+  for(const [idx,word] of label.split(/\s+/).entries()){
+   if(idx)f.append(document.createTextNode(' '));
+   const w=document.createElement('span');w.className='sf10-word';w.setAttribute('aria-hidden','true');
+   for(const glyph of [...word]){
+    const c=document.createElement('span');c.className='sf10-letter';c.style.setProperty('--i',String(i++));c.textContent=glyph;w.append(c);
+   }
+   f.append(w);
+  }title.replaceChildren(f);
+ }
+ function play(title){
+  clearTimeout(timers.get(title));title.classList.remove('sf10-wave-playing');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   title.classList.add('sf10-wave-playing');
+   timers.set(title,setTimeout(()=>title.classList.remove('sf10-wave-playing'),1800));
+  }));
+ }
+ const observer=new IntersectionObserver(entries=>{
+  for(const {isIntersecting,target} of entries)if(isIntersecting)play(target);
+ },{threshold:.2});
+ headings.forEach(title=>{observer.observe(title);title.addEventListener('pointerenter',()=>{if(matchMedia('(hover: hover)').matches&&!title.classList.contains('sf10-wave-playing'))play(title);});});
 })();
