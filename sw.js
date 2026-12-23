@@ -1,9 +1,65 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v23-routing';
-const shell=["/silver-sport-web/nba-resumenes.js?v=resumenes-20261220-rd1","/silver-sport-web/portafolio-enlace.css?v=2","/silver-sport-web/portafolio-miniatura.webp","/silver-sport-web/multimedia.css?v=portadas-20261218","/silver-sport-web/nba-resumenes.js?v=portadas-20261218","/silver-sport-web/multimedia.js?v=fichas-20261220-rd1","/silver-sport-web/season-leaders.css?v=61gh","/silver-sport-web/season-leaders.js?v=61gh","/silver-sport-web/", "/silver-sport-web/manifest.webmanifest", "/silver-sport-web/silver-sport-192.png", "/silver-sport-web/sportsboard.css?v=fotos-nba-rd1", "/silver-sport-web/silver.css?v=51gh", "/silver-sport-web/court.css?v=51gh", "/silver-sport-web/sports-extra.css?v=beisbol-gameday-rd7", "/silver-sport-web/silver-sport.svg", "/silver-sport-web/liga-nba.png", "/silver-sport-web/liga-mlb.png", "/silver-sport-web/liga-nhl.png", "/silver-sport-web/liga-lidom.png", "/silver-sport-web/ficha.js?v=fotos-nba-rd2", "/silver-sport-web/teams.js?v=51gh", "/silver-sport-web/feed.js?v=51gh", "/silver-sport-web/player-history.js?v=51gh", "/silver-sport-web/line-controls.js?v=51gh", "/silver-sport-web/analysis.js?v=51gh", "/silver-sport-web/ticket-alerts.js?v=51gh", "/silver-sport-web/browser-background.js?v=51gh", "/silver-sport-web/portraits.js?v=51gh", "/silver-sport-web/ticket.js?v=boleto-rd2", "/silver-sport-web/matchdesk-v20.js?v=beisbol-gameday-rd1", "/silver-sport-web/league-teams.js?v=51gh", "/silver-sport-web/leagues.js?v=51gh", "/silver-sport-web/install-v18.js?v=instalar-rd1", "/silver-sport-web/silver.js?v=51gh", "/silver-sport-web/standings.js?v=portadas-20261218", "/silver-sport-web/ranking.js?v=51gh", "/silver-sport-web/pages.js?v=portafolio-rd1", "/silver-sport-web/analysis-chat.js?v=51gh", "/silver-sport-web/baseball-gameday.js?v=beisbol-gameday-rd7", "/silver-sport-web/sports-extra.js?v=beisbol-gameday-rd1", "/silver-sport-web/equipo-lidom-670.svg", "/silver-sport-web/equipo-lidom-672.svg", "/silver-sport-web/equipo-lidom-669.svg", "/silver-sport-web/equipo-lidom-668.svg", "/silver-sport-web/equipo-lidom-671.svg", "/silver-sport-web/equipo-lidom-667.svg", "/silver-sport-web/silver-spotlight-ball.svg", "/silver-sport-web/silver-sport-512.png", "/silver-sport-web/silver-sport-maskable.png"].map(path=>at(path.replace(/^\/silver-sport-web\//,'')));
-shell.push(at("routing.js?v=rutas-rd20261222"),at("sportsboard.css?v=rutas-rd20261222"),at("silver.css?v=rutas-rd20261222"),at("sports-extra.css?v=rutas-rd20261222"),at("multimedia.css?v=rutas-rd20261222"),at("multimedia.js?v=rutas-rd20261222"),at("adsterra-banners.css?v=rutas-rd20261222"),at("navigation-refinement.css?v=rutas-rd20261222"),at("analysis.js?v=rutas-rd20261222"),at("ticket.js?v=rutas-rd20261222"),at("baseball-gameday.js?v=rutas-rd20261222"),at("matchdesk-v20.js?v=rutas-rd20261222"),at("leagues.js?v=rutas-rd20261222"),at("silver.js?v=rutas-rd20261222"),at("standings.js?v=rutas-rd20261222"),at("ranking.js?v=rutas-rd20261222"),at("pages.js?v=rutas-rd20261222"),at("analysis-chat.js?v=rutas-rd20261222"),at("sports-extra.js?v=rutas-rd20261222"),at("adsterra-banners.js?v=rutas-rd20261222"));
+const CACHE='silver-sport-github-webpush-v25-deportes';
+const shell=[
+  "portafolio-miniatura.webp",
+  "",
+  "manifest.webmanifest",
+  "silver-sport-192.png",
+  "silver-sport.svg",
+  "liga-nba.png",
+  "liga-mlb.png",
+  "liga-nhl.png",
+  "liga-lidom.png",
+  "equipo-lidom-670.svg",
+  "equipo-lidom-672.svg",
+  "equipo-lidom-669.svg",
+  "equipo-lidom-668.svg",
+  "equipo-lidom-671.svg",
+  "equipo-lidom-667.svg",
+  "silver-spotlight-ball.svg",
+  "silver-sport-512.png",
+  "silver-sport-maskable.png",
+  "routing.js?v=rutas-rd20261222",
+  "sportsboard.css?v=rutas-rd20261222",
+  "silver.css?v=rutas-rd20261222",
+  "court.css?v=51gh",
+  "sports-extra.css?v=rutas-rd20261222",
+  "season-leaders.css?v=61gh",
+  "multimedia.css?v=rutas-rd20261222",
+  "nba-resumenes.js?v=resumenes-20261221-rd2",
+  "multimedia.js?v=rutas-rd20261222",
+  "pronostico-jugadores.css?v=ficha2",
+  "pronostico-jugadores.js?v=pronostico-20261221-rd1",
+  "adsterra-banners.css?v=rutas-rd20261222",
+  "portafolio-enlace.css?v=2",
+  "navigation-refinement.css?v=deportes-20261222-1",
+  "ficha.js?v=fotos-nba-rd2",
+  "teams.js?v=51gh",
+  "feed.js?v=51gh",
+  "player-history.js?v=fichas-20261219",
+  "line-controls.js?v=51gh",
+  "analysis.js?v=rutas-rd20261222",
+  "ticket-alerts.js?v=51gh",
+  "browser-background.js?v=51gh",
+  "portraits.js?v=51gh",
+  "ticket.js?v=rutas-rd20261222",
+  "baseball-gameday.js?v=rutas-rd20261222",
+  "matchdesk-v20.js?v=rutas-rd20261222",
+  "league-teams.js?v=51gh",
+  "leagues.js?v=rutas-rd20261222",
+  "install-v18.js?v=instalar-rd1",
+  "silver.js?v=rutas-rd20261222",
+  "standings.js?v=rutas-rd20261222",
+  "ranking.js?v=rutas-rd20261222",
+  "pronostico-acierto.js?v=20261219",
+  "pages.js?v=deportes-20261222-2",
+  "analysis-chat.js?v=rutas-rd20261222",
+  "sports-extra.js?v=rutas-rd20261222",
+  "season-leaders.js?v=posiciones-lidom-rd1",
+  "adsterra-banners.js?v=rutas-rd20261222"
+].map(at);
 const paths=new Set(shell.map(x=>new URL(x,self.location.origin).pathname));
 self.addEventListener('install',event=>{
  // A failed optional asset must not prevent the app from installing.
