@@ -60,14 +60,43 @@
 <link rel="stylesheet" href="pronostico-jugadores.css?v=ficha2"><script src="pronostico-jugadores.js?v=ficha-20261223-ola" defer></script><style>.news-story-lidom .news-story-photo img,#news-cover[data-cover-league="lidom"] .news-cover-photo img{object-fit:contain;object-position:center}.news-story-lidom h3,#news-cover[data-cover-league="lidom"] #news-cover-title{line-height:1.32}</style><link rel="stylesheet" href="adsterra-banners.css?v=rutas-rd20261222">
 <link rel="stylesheet" href="portafolio-enlace.css?v=2">
 <link rel="stylesheet" href="navigation-refinement.css?v=deportes-20261222-1">
+<style id="ss-header-shop">
+.top .topin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 12px;padding-block:9px}
+.top .wordmark{grid-area:1/1;justify-self:start;gap:7px;min-width:0}
+.top .wordmark .brandmark{width:46px;height:46px;flex:none}
+.top .wordmark .brand{display:inline!important;font-size:1.25rem!important;line-height:1;white-space:nowrap}
+.top .header-portfolio{grid-area:1/2;justify-self:center;text-decoration:none;color:#d7e4f1;font-weight:800;font-size:.86rem;min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:4px 7px;border-radius:7px}
+.top .header-portfolio:hover,.top .header-shop:hover{background:#19283b;color:white}
+.top .header-shop{grid-area:1/3;justify-self:end;display:flex;align-items:center;min-height:44px;padding:3px;border-radius:7px;max-width:100%}
+.top .header-shop img{display:block;width:clamp(104px,15vw,172px);max-width:100%;height:auto;object-fit:contain}
+.top .sports-nav{grid-area:2/1/3/3;justify-self:start;gap:14px;min-width:0}
+.top .sports-nav #navTicket{display:none!important}
+.top .topin #pwaInstall.header-install:not([hidden]){grid-area:2/3;justify-self:end;margin-left:0}
+@media(max-width:780px){
+.top .topin{width:calc(100% - 20px);grid-template-columns:max-content minmax(0,1fr) max-content;gap:3px 5px;padding-block:6px}
+.top .wordmark{gap:4px}
+.top .wordmark .brandmark{width:38px;height:38px}
+.top .wordmark .brand{font-size:clamp(.7rem,3.5vw,.96rem)!important;white-space:nowrap!important;line-height:1}
+.top .wordmark .brand b{display:inline}
+.top .header-portfolio{font-size:clamp(.60rem,2.75vw,.72rem);padding-inline:1px;letter-spacing:-.03em}
+.top .header-shop{padding:2px}
+.top .header-shop img{width:clamp(88px,25vw,114px)}
+.top .sports-nav{display:none}
+.top .topin #pwaInstall.header-install:not([hidden]){grid-area:2/3;min-height:32px;min-width:32px;padding:4px}
+}
+@media(max-width:375px){.top .wordmark .brandmark{width:30px;height:30px}.top .wordmark{gap:3px}.top .header-shop{padding-inline:0}.top .topin{gap:3px}}
+</style>
+<style id="ss-footer-install">.footer-install-row{display:flex;justify-content:center;margin:.9rem auto 1rem}.footer-install-row:has(>button[hidden]){display:none}.footer-install-row #pwaInstall:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid #3b6872;background:#132934;color:#b2f7f1;border-radius:9px;font-weight:700;font-size:.92rem;white-space:nowrap}.footer-install-row #pwaInstall[hidden]{display:none}@media(display-mode:standalone){.footer-install-row{display:none!important}}.top .sports-nav{grid-area:2/1/3/4}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs><symbol id="ic-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 12h18M12 2.5v19M5.2 5.5a9 9 0 010 13M18.8 5.5a9 9 0 000 13"/></symbol><symbol id="ic-base" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M6 5a11 11 0 010 14M18 5a11 11 0 000 14M7 8l2-1m-1 5h2m-3 4l2 1m8-9l-2-1m1 5h-2m3 4l-2 1"/></symbol><symbol id="ic-puck" viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="9.2" ry="4"/><path d="M2.8 9v6a9.2 4 0 0018.4 0V9M6 13v3M9 14v3"/></symbol><symbol id="ic-ai" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></symbol><symbol id="ic-ticket" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></symbol><symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z"/></symbol><symbol id="ic-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol><symbol id="ic-sync" viewBox="0 0 24 24"><path d="M20.8 10A9 9 0 0 0 5.3 6.1L3 9m0-6v6h6m-6 5a9 9 0 0 0 15.6 3.7L21 15m0 6v-6h-6"/></symbol><symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol><symbol id="ic-upload" viewBox="0 0 24 24"><path d="M4 14v5q0 2 2 2h12q2 0 2-2v-5M12 16V3M7 8l5-5 5 5"/></symbol><symbol id="ic-house" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></symbol><symbol id="ic-chart" viewBox="0 0 24 24"><path d="M4 19V9m8 10V4m8 15v-6" stroke-width="3"/></symbol><symbol id="ic-board" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h2v4m7-4h3l-3 4h3m-6-4v.1m0 3.9v.1"/></symbol><symbol id="ic-cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 10-12 10-12 0zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-5 0h10"/></symbol></defs></svg>
 <a class="skiplink" href="#page-heading">Ir al contenido principal</a>
 <header class="top"><div class="topin">
 <a class="wordmark" href="inicio/" aria-label="Silver Sport, inicio"><img class="brandmark" src="./silver-sport.svg" alt="" width="39" height="39"><span class="brand">SILVER <b>SPORT</b></span></a>
-<nav aria-label="Secciones" class="sports-nav"><a class="homeLink" href="inicio/">Inicio</a><a href="marcadores/">Marcadores</a><a id="navAnalyze" href="analisis/">Análisis</a><a class="nav-silver-ai" href="silver-ia/"><svg class="ico" aria-hidden="true"><use href="#ic-ai"/></svg>Silver IA</a><a id="navTicket" href="mi-boleto/" class="nav-ticket"><svg class="ico" aria-hidden="true"><use href="#ic-ticket"/></svg>MI BOLETO</a><a id="navPortfolio" href="portafolio.html">PORTAFOLIO</a></nav>
-<button id="pwaInstall" class="header-install" type="button" aria-haspopup="dialog" aria-label="Instalar aplicación Silver Sport"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>Instalar app</span></button></div></header>
+<nav aria-label="Secciones" class="sports-nav"><a class="homeLink" href="inicio/">Inicio</a><a href="marcadores/">Marcadores</a><a id="navAnalyze" href="analisis/">Análisis</a><a class="nav-silver-ai" href="silver-ia/"><svg class="ico" aria-hidden="true"><use href="#ic-ai"/></svg>Silver IA</a><a id="navTicket" href="mi-boleto/" class="nav-ticket" hidden aria-hidden="true" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#ic-ticket"/></svg>MI BOLETO</a></nav>
+<a class="header-portfolio" id="navPortfolio" href="https://silversportrd.com/portafolio.html">PORTAFOLIO</a>
+<a class="header-shop" href="https://tienda.silversportrd.com/" aria-label="Visitar SILVER TIENDA"><img src="https://tienda.silversportrd.com/assets/marca-silver-tienda.png" alt="SILVER TIENDA" width="1600" height="304"></a>
+</div></header>
 <dialog id="ss-ad-notice" aria-labelledby="ss-ad-title" aria-describedby="ss-ad-explain">
   <div class="ss-ad-titlebar"><span>Silver Sport</span><span>Privacidad</span></div>
   <h2 id="ss-ad-title" tabindex="-1" autofocus>¿Permitir publicidad?</h2>
@@ -377,6 +406,7 @@
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"7ae3892dfd65490497d24556c8a82147"}'></script>
 
 <footer aria-label="Información legal" style="padding:1rem;text-align:center">
+<div class="footer-install-row"><button id="pwaInstall" class="footer-install" type="button" aria-haspopup="dialog" aria-label="Instalar aplicación Silver Sport"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>Instalar app</span></button></div>
 <div id="portafolio-en-portada">
 <a class="ss-portfolio" href="portafolio.html">
 <img src="portafolio-miniatura.webp" width="508" height="508" alt="" loading="lazy" decoding="async">
