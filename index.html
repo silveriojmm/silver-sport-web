@@ -99,6 +99,7 @@
 @media(forced-colors:active){.top .wordmark .brand,.top .header-portfolio,.top .wordmark .brand b{background:none;color:LinkText;-webkit-text-fill-color:LinkText}}
 </style>
 <style>
+body:not([data-page="home"]) #quienes-somos{display:none}
 .ss-about{max-width:760px;margin:16px auto 18px;text-align:left;color:var(--text,#f2f7ff)}
 .ss-about summary{display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer;list-style:none;border:1px solid #34475e;background:#142131;border-radius:12px;padding:12px 16px;font-weight:800;color:#e1e8f3;min-height:44px}
 .ss-about summary::-webkit-details-marker{display:none}
@@ -462,14 +463,7 @@
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"7ae3892dfd65490497d24556c8a82147"}'></script>
 
 <footer aria-label="Información legal" style="padding:1rem;text-align:center">
-<details id="quienes-somos" class="ss-about"><summary><span>Quiénes somos</span></summary>
-<div class="ss-about-body">
-<div class="ss-about-brand"><img src="/silver-sport-192.png" width="48" height="48" alt=""><h2>SILVER <span>SPORT RD</span></h2></div>
-<p>Somos una plataforma dominicana independiente de información deportiva, creada para acercar a los aficionados al deporte nacional e internacional, con información útil en hora dominicana.</p>
-<div><h3>Qué ofrecemos</h3><p>Marcadores en vivo, resultados, calendario, posiciones, noticias, resúmenes y análisis de estadísticas de la NBA, LIDOM, MLB y NHL. También ofrecemos secciones de multimedia, pronósticos orientativos para comprender cada jornada y acceso al sitio y a la aplicación instalable en navegadores compatibles.</p></div>
-<div><h3>Objetivo general</h3><p>Reunir la actualidad deportiva y herramientas de análisis en un mismo espacio digital accesible, con horarios y contenidos de interés para el público dominicano.</p></div><div class="ss-about-grid"><div><h3>Misión</h3><p>Ofrecer información deportiva clara, oportuna y fácil de consultar desde cualquier dispositivo.</p></div><div><h3>Visión</h3><p>Ser un referente dominicano de información y análisis deportivo, con una experiencia digital de calidad.</p></div><div><h3>Valores</h3><p>Rigor informativo, transparencia, independencia y respeto por nuestra comunidad.</p></div><div><h3>Nuestro compromiso</h3><p>Mejorar continuamente la experiencia y facilitar el acceso a datos, noticias y resultados deportivos.</p></div></div>
-<p class="ss-about-note">Los pronósticos son orientativos y no garantizan resultados. Silver Sport RD no es una casa de apuestas.</p>
-</div></details>
+
 <div class="footer-install-row"><button id="pwaInstall" class="footer-install" type="button" aria-haspopup="dialog" aria-label="Instalar aplicación Silver Sport"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>Instalar app</span></button></div>
 <div id="portafolio-en-portada">
 <a class="ss-portfolio" href="portafolio.html">
@@ -478,7 +472,15 @@
 <h2>José Manuel Martínez Silverio</h2>
 <p>Desarrollo web, aplicaciones y publicidad para tu negocio.</p>
 <span class="ss-portfolio-action">Ver servicios <span aria-hidden="true">→</span></span></div>
-</a></div><a href="privacidad/">Aviso de privacidad</a> <details id="ss-ad-preferences" hidden><summary>Preferencias de publicidad</summary><p>Si la permites, Adsterra puede recibir datos técnicos del navegador para mostrar y medir publicidad. Puedes cambiar tu decisión aquí.</p><button type="button" data-ad-yes>Permitir publicidad</button><button type="button" data-ad-no>Rechazar publicidad</button><button type="button" data-ad-open>Abrir el aviso de publicidad</button><p id="ss-ad-status" role="status"></p></details></footer>
+</a></div><a href="privacidad/">Aviso de privacidad</a> <details id="ss-ad-preferences" hidden><summary>Preferencias de publicidad</summary><p>Si la permites, Adsterra puede recibir datos técnicos del navegador para mostrar y medir publicidad. Puedes cambiar tu decisión aquí.</p><button type="button" data-ad-yes>Permitir publicidad</button><button type="button" data-ad-no>Rechazar publicidad</button><button type="button" data-ad-open>Abrir el aviso de publicidad</button><p id="ss-ad-status" role="status"></p></details><details id="quienes-somos" class="ss-about"><summary><span>Quiénes somos</span></summary>
+<div class="ss-about-body">
+<div class="ss-about-brand"><img src="/silver-sport-192.png" width="48" height="48" alt=""><h2>SILVER <span>SPORT RD</span></h2></div>
+<p>Somos una plataforma independiente de información, análisis y tecnología deportiva, creada para acercar a los aficionados a la actualidad del deporte y facilitar el acceso a información útil.</p>
+<div><h3>Qué ofrecemos</h3><p>Marcadores en vivo, resultados, calendario, posiciones, noticias, resúmenes y análisis de estadísticas de la NBA, LIDOM, MLB y NHL. También ofrecemos secciones de multimedia, pronósticos orientativos para comprender cada jornada y acceso al sitio y a la aplicación instalable en navegadores compatibles.</p></div>
+<div><h3>Objetivo general</h3><p>Reunir la actualidad deportiva y herramientas de análisis en un mismo espacio digital accesible, con horarios y contenidos de interés para nuestros usuarios.</p></div><div class="ss-about-grid"><div><h3>Misión</h3><p>Ofrecer información deportiva clara, oportuna y fácil de consultar desde cualquier dispositivo.</p></div><div><h3>Visión</h3><p>Consolidarnos como una plataforma de referencia en información, análisis y tecnología deportiva, reconocida por la calidad de sus contenidos, la innovación y la confianza de sus usuarios.</p></div><div><h3>Valores</h3><p>Rigor informativo, transparencia, independencia y respeto por nuestra comunidad.</p></div><div><h3>Nuestro compromiso</h3><p>Mejorar continuamente la experiencia y facilitar el acceso a datos, noticias y resultados deportivos.</p></div></div>
+<p class="ss-about-note">Los pronósticos son orientativos y no garantizan resultados. Silver Sport RD no es una casa de apuestas.</p>
+</div></details>
+</footer>
 
 <script src="adsterra-banners.js?v=rutas-rd20261222" defer></script>
 </body></html>
