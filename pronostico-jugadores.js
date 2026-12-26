@@ -23,7 +23,7 @@
  const group=new Map(),links=[],ids=new Map(),teamCache=new Map();
  const aliases={SAS:'sa',GSW:'gs',NYK:'ny',NOP:'no',UTA:'utah',WSH:'was'};
  const away=code=>aliases[code]||code.toLowerCase();
- const photoRx=/^https:\/\/cdn\.nba\.com\/headshots\/nba\/latest\/\d+x\d+\/(\d+)\.png$/;
+ const photoRx=/^https:\/\/(?:a\.espncdn\.com\/i\/headshots\/nba\/players\/full\/|cdn\.nba\.com\/headshots\/nba\/latest\/\d+x\d+\/)(\d+)\.png$/;
  for(const table of root.querySelectorAll('table')){
    const head=[...table.querySelectorAll(':scope > thead > tr:first-child > th')].map(c=>tidy(c.textContent));
    const nameCol=head.findIndex(h=>h.includes('Jugador'));
@@ -177,3 +177,5 @@
  },{threshold:.2});
  headings.forEach(title=>{observer.observe(title);title.addEventListener('pointerenter',()=>{if(matchMedia('(hover: hover)').matches&&!title.classList.contains('sf10-wave-playing'))play(title);});});
 })();
+
+;(()=>{const r=document.getElementById('pronostico');if(!r)return;function fallback(im){if(!(im instanceof HTMLImageElement)||!im.matches('.forecast-pro-photo,.sf9-portrait'))return;const box=im.closest('h4,th,.sf18-review-card')||im.parentElement;const name=box?.querySelector('.sf9-player-name')?.textContent||box?.querySelector('.forecast-label span:not(.forecast-face)')?.textContent||'';const initials=name.replace(/^\d+\.\s*/, '').split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('span');b.className=im.classList.contains('sf9-portrait')?'sf9-portrait sf9-photo-fallback':'forecast-pro-photo sf9-photo-fallback';b.textContent=initials||'—';b.setAttribute('aria-label','Foto no disponible');im.replaceWith(b)}r.addEventListener('error',e=>fallback(e.target),true);for(const im of r.querySelectorAll('img.forecast-pro-photo,img.sf9-portrait'))if(im.complete&&!im.naturalWidth)fallback(im)})();
