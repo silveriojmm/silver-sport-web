@@ -58,6 +58,26 @@ def with_seo(content,key):
     metadata=json.dumps(seo,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     marker='<script type="application/json" id="ss-route-seo">'+metadata+'</script>'
     assert '</head>' in content and 'id="ss-route-seo"' not in content
+    if key=='inicio':
+        webpage={
+            '@context':'https://schema.org',
+            '@type':'WebPage',
+            '@id':'https://silversportrd.com/#webpage',
+            'url':'https://silversportrd.com/',
+            'name':title,
+            'description':description,
+            'inLanguage':'es-DO',
+            'isPartOf':{'@type':'WebSite','name':'Silver Sport RD','url':'https://silversportrd.com/'},
+            'primaryImageOfPage':{
+                '@type':'ImageObject',
+                'contentUrl':'https://silversportrd.com/silver-sport-whatsapp.jpg',
+                'url':'https://silversportrd.com/silver-sport-whatsapp.jpg',
+                'width':1200,
+                'height':630,
+                'caption':'Silver Sport RD: marcadores, resultados, pronósticos y resúmenes deportivos'
+            }
+        }
+        marker+='<script type="application/ld+json">'+json.dumps(webpage,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'</script>'
     content=content.replace('</head>',marker+'\n</head>',1)
     content,count=re.subn(r'pages\.js\?v=[^"\s]+','pages.js?v=seo-20261226',content,count=1)
     assert count==1
