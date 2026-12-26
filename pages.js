@@ -86,6 +86,18 @@
    if(isCurrent)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
   document.title='Silver Sport · '+(home?'Inicio':ticket?'Mi boleto · '+l.toUpperCase():ai?'Silver IA':forecast?'Pronóstico NBA':analysis?'Análisis · '+l.toUpperCase():extra?(media?'Multimedia':h==='lidom'?'LIDOM':'Noticias'):l.toUpperCase());
+  // Match the pre-rendered search metadata when changing sections client-side.
+  const seoNode=$('ss-route-seo');
+  if(seoNode){
+   try{
+    const entries=JSON.parse(seoNode.textContent),entry=entries[h],fallback=entries.inicio;
+    const title=entry?.[0]||document.title,description=entry?.[1]||fallback[1];
+    document.title=title;
+    for(const [selector,value] of [['meta[name="description"]',description],['meta[property="og:title"]',title],['meta[property="og:description"]',description]]){
+     const meta=document.querySelector(selector);if(meta)meta.content=value;
+    }
+   }catch{}
+  }
   const canon=document.querySelector('link[rel=canonical]');if(canon)canon.href=new URL(h==='inicio'?'':SilverRoute.paths[h]+'/', 'https://silversportrd.com/').href;
   const og=document.querySelector('meta[property="og:url"]');if(og&&canon)og.content=canon.href;
   const heading=$('page-heading');if(heading)heading.textContent=home?'La jornada deportiva':ticket?'Mi boleto · '+l.toUpperCase():h==='analizador'?'Análisis NBA':forecast?'Pronóstico NBA':ai?'Silver IA':rank?'Ranking de jugadores':individual?'Análisis individual':media?'Multimedia deportiva':news?'Noticias deportivas':h==='lidom'?'Pelota invernal dominicana':score?'Marcadores · '+l.toUpperCase():'Explorar deportes';
