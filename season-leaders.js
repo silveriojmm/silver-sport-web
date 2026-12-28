@@ -9,8 +9,8 @@
  const ordered=(all,keys)=>Object.fromEntries(keys.map(key=>[key,all[key]]).filter(([,label])=>label));
  const leagues={
   nba:[
-   ['puntos','Anotación y creación',ordered(nba,['offensive.avgPoints','offensive.avgAssists','offensive.avgThreePointFieldGoalsMade'])],
-   ['defensa','Rebotes y defensa',ordered(nba,['general.avgRebounds','defensive.avgSteals','defensive.avgBlocks'])],
+   ['puntos','Producción por juego',ordered(nba,['offensive.avgPoints','offensive.avgAssists','general.avgRebounds','offensive.avgThreePointFieldGoalsMade'])],
+   ['defensa','Defensa',ordered(nba,['defensive.avgSteals','defensive.avgBlocks'])],
    ['eficiencia','Eficiencia de tiro',ordered(nba,['offensive.fieldGoalPct','offensive.threePointFieldGoalPct','offensive.freeThrowPct'])],
    ['totales','Totales y actuaciones',ordered(nba,['offensive.points','general.rebounds','offensive.assists','general.doubleDouble','general.tripleDouble'])]
   ],
