@@ -4,7 +4,6 @@
  const pitching={earnedRunAverage:'Efectividad (ERA)',strikeouts:'Ponches',wins:'Victorias',saves:'Salvamentos',walksAndHitsPerInningPitched:'WHIP',inningsPitched:'Entradas lanzadas',holds:'Ventajas preservadas (HLD)'};
  const nba={'offensive.avgPoints':'Puntos por juego','general.avgRebounds':'Rebotes por juego','offensive.avgAssists':'Asistencias por juego','offensive.avgThreePointFieldGoalsMade':'Triples por juego','defensive.avgSteals':'Robos por juego','defensive.avgBlocks':'Tapones por juego','offensive.fieldGoalPct':'% de tiros de campo','offensive.threePointFieldGoalPct':'% de triples','offensive.freeThrowPct':'% de tiros libres','general.doubleDouble':'Dobles-dobles','general.tripleDouble':'Triples-dobles','offensive.points':'Puntos totales','general.rebounds':'Rebotes totales','offensive.assists':'Asistencias totales'};
  const nhl={'offensive.points':'Puntos','offensive.goals':'Goles','offensive.assists':'Asistencias','general.plusMinus':'Más/menos (+/–)','offensive.powerPlayGoals':'Goles en superioridad','offensive.gameWinningGoals':'Goles decisivos','offensive.shotsTotal':'Tiros a puerta','general.wins':'Victorias de porteros','defensive.saves':'Atajadas','defensive.shutouts':'Porterías a cero'};
- const links={lidom:'https://lidom.com/estadisticas/',nba:'https://www.espn.com/nba/stats',nhl:'https://www.espn.com/nhl/stats',mlb:'https://www.mlb.com/stats'};
  const groups={hitting:batting,pitching};
  // Categories are presentation groups only; the source fields and rankings remain unchanged.
  const ordered=(all,keys)=>Object.fromEntries(keys.map(key=>[key,all[key]]).filter(([,label])=>label));
@@ -59,7 +58,7 @@
  function baseball(data,stat,y,l){
   const category=data.leagueLeaders?.find(x=>x.season==String(y)&&x.leaderCategory===stat);
   const players=(category?.leaders||[]).filter(x=>x.person?.fullName&&number(x.value)&&(l!=='lidom'||String(x.league?.id)==='131'));
-  return {season:l==='lidom'?y+'–'+String(y+1).slice(-2):String(y),rows:players.slice(0,40).map(x=>[safe(x.rank),safe(x.person.fullName),safe(x.team?.name||'–'),safe(x.value),photoForBall(x.person.id),photoForBall(x.person.id,true),l==='lidom'?lidomLogo(x.team?.id):''])}
+  return {season:l==='lidom'?y+'–'+String(y+1).slice(-2):String(y),rows:players.slice(0,20).map(x=>[safe(x.rank),safe(x.person.fullName),safe(x.team?.name||'–'),safe(x.value),photoForBall(x.person.id),photoForBall(x.person.id,true),l==='lidom'?lidomLogo(x.team?.id):''])}
  }
  function espn(data,code){
   const [group,stat]=code.split('.'),index=data.categories?.find(c=>c.name===group)?.names?.indexOf(stat)??-1;
@@ -72,7 +71,7 @@
    const value=g.totals?.[index];rows.push([safe(number(rank)&&+rank>0?rank:rows.length+1),safe(a.displayName),safe(a.teamShortName||a.teamName||'–'),safe(number(value)?value:v),+v,espnPhoto(a)]);
   }
   rows.sort((a,b)=>b[4]-a[4]);
-  return {season:safe(data.requestedSeason?.displayName||data.currentSeason?.displayName||''),rows:rows.slice(0,5).map(([rank,name,team,value,,photo])=>[rank,name,team,value,photo,''])}
+  return {season:safe(data.requestedSeason?.displayName||data.currentSeason?.displayName||''),rows:rows.slice(0,20).map(([rank,name,team,value,,photo])=>[rank,name,team,value,photo,''])}
  }
  async function fetchBoard(league,group,stat,refresh){
   const y=year(league),baseballLeague=league==='lidom'||league==='mlb';
@@ -80,8 +79,8 @@
   if(!refresh&&prior&&Date.now()-prior.t<300000)return prior.data;
   if(busy.has(key))return busy.get(key);
   const url=baseballLeague?new URL('https://statsapi.mlb.com/api/v1/stats/leaders'):new URL('https://site.web.api.espn.com/apis/common/v3/sports/'+(league==='nhl'?'hockey/nhl':'basketball/nba')+'/statistics/byathlete');
-  if(baseballLeague)url.search=new URLSearchParams({sportId:league==='lidom'?'17':'1',...(league==='lidom'?{leagueId:'131'}:{}),season:String(y),gameType:'R',statGroup:group,leaderCategories:Object.keys(groups[group]).join(','),limit:league==='lidom'?'30':'5'});
-  else url.search=new URLSearchParams({limit:'5',seasontype:'2',sort:stat+':desc'});
+  if(baseballLeague)url.search=new URLSearchParams({sportId:league==='lidom'?'17':'1',...(league==='lidom'?{leagueId:'131'}:{}),season:String(y),gameType:'R',statGroup:group,leaderCategories:Object.keys(groups[group]).join(','),limit:'30'});
+  else url.search=new URLSearchParams({limit:'20',seasontype:'2',sort:stat+':desc'});
   const task=(async()=>{
    const r=await fetch(url.href,{credentials:'omit',signal:AbortSignal.timeout(11500)});
    if(!r.ok)throw Error('Fuente no disponible');
@@ -105,7 +104,7 @@
    if(panel.hidden||(!force&&shownLeague===league&&list.childElementCount))return;
    const run=++seq,l=league;shownLeague=l;
    title.textContent='Líderes de temporada · '+l.toUpperCase();
-   source.href=links[l];source.textContent='Consultar estadísticas originales';
+   if(source){source.removeAttribute('href');source.removeAttribute('target');source.removeAttribute('rel');source.textContent='Estadísticas de la temporada';}
    status.textContent='Cargando categorías…';refresh.disabled=true;
    const todo=[],opts=[new Option('Todas las categorías','')];
    list.replaceChildren();quick.replaceChildren();
@@ -151,9 +150,15 @@
     const first=l==='lidom'?10:5;
     renderRows(0,first);
     if(data.rows.length>first){
-     let count=first;
-     const more=node('button','Ver más ('+(data.rows.length-count)+')');more.type='button';more.className='leader-more';
-     more.onclick=()=>{const next=Math.min(count+10,data.rows.length);renderRows(count,next);count=next;if(count>=data.rows.length){more.remove();}else more.textContent='Ver más ('+(data.rows.length-count)+')';};
+     const maximum=Math.min(20,data.rows.length);
+     const more=node('button','Ver Top '+maximum);more.type='button';more.className='leader-more';more.setAttribute('aria-expanded','false');
+     let expanded=false;
+     more.onclick=()=>{
+      expanded=!expanded;
+      body.replaceChildren();renderRows(0,expanded?maximum:first);
+      more.textContent=expanded?'Ver menos':'Ver Top '+maximum;
+      more.setAttribute('aria-expanded',String(expanded));
+     };
      cat.card.append(more);
     }
    }
