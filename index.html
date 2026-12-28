@@ -115,6 +115,25 @@ body:not([data-page="home"]) #quienes-somos{display:none}
 .ss-about-body .ss-about-note{color:#aebfd0;font-size:.88rem}
 @media(max-width:520px){.ss-about-grid{grid-template-columns:1fr}}
 </style>
+<style id="lidom-rr-styles">
+#lidom-rr-panel[hidden]{display:none!important}
+#lidom-rr-panel{scroll-margin-top:6rem;max-width:72rem;margin:1rem auto 1.25rem;padding:clamp(.65rem,2vw,1rem);border:1px solid var(--edge,#30435f);border-radius:14px;background:var(--card,#152239)}
+#lidom-rr-panel h2{margin:.1rem 0 .65rem}
+#lidom-rr-panel .extra-scroll{border-radius:8px}#lidom-rr-standings{min-width:600px;width:100%;font-variant-numeric:tabular-nums}
+#lidom-rr-standings :is(th,td){white-space:nowrap;padding:.62rem .45rem}
+.lidom-rr-rank{min-width:1.5rem;display:inline-flex;justify-content:center;color:var(--muted,#b1bfd0);font-variant-numeric:tabular-nums}
+#lidom-rr-standings tbody tr.lidom-rr-top th{border-left:3px solid #75d9a9;padding-left:.45rem}
+#lidom-rr-panel .extra-note{margin:.45rem 0}
+@media(max-width:580px){#lidom-rr-panel{padding:.55rem}#lidom-rr-standings{min-width:540px;font-size:.8rem}#lidom-rr-standings .extra-club{gap:.3rem}#lidom-rr-standings .extra-club img{width:24px;height:24px}#lidom-rr-standings :is(td,th){padding:.55rem .35rem}}
+</style>
+<style id="ss-cover-wave-style">
+.ss-cover-wave{font-weight:800!important;text-transform:uppercase;letter-spacing:-.047em;line-height:1.12;text-wrap:balance}
+#lidom-rr-panel .ss-cover-wave,#lidom-regular-position-title.ss-cover-wave{font-size:clamp(1.3rem,4.8vw,2rem)}
+.ss-cover-wave .ss-cover-word{display:inline-block;white-space:nowrap}
+.ss-cover-wave .ss-cover-letter{display:inline-block;transform-origin:center bottom}
+.ss-cover-wave.ss-cover-playing .ss-cover-letter{animation:sf10-dominican-wave 740ms ease-in-out both;animation-delay:calc(var(--i)*27ms)}
+@media(prefers-reduced-motion:reduce){.ss-cover-wave.ss-cover-playing .ss-cover-letter{animation:none!important}}
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs><symbol id="ic-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 12h18M12 2.5v19M5.2 5.5a9 9 0 010 13M18.8 5.5a9 9 0 000 13"/></symbol><symbol id="ic-base" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M6 5a11 11 0 010 14M18 5a11 11 0 000 14M7 8l2-1m-1 5h2m-3 4l2 1m8-9l-2-1m1 5h-2m3 4l-2 1"/></symbol><symbol id="ic-puck" viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="9.2" ry="4"/><path d="M2.8 9v6a9.2 4 0 0018.4 0V9M6 13v3M9 14v3"/></symbol><symbol id="ic-ai" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></symbol><symbol id="ic-ticket" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></symbol><symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z"/></symbol><symbol id="ic-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol><symbol id="ic-sync" viewBox="0 0 24 24"><path d="M20.8 10A9 9 0 0 0 5.3 6.1L3 9m0-6v6h6m-6 5a9 9 0 0 0 15.6 3.7L21 15m0 6v-6h-6"/></symbol><symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol><symbol id="ic-upload" viewBox="0 0 24 24"><path d="M4 14v5q0 2 2 2h12q2 0 2-2v-5M12 16V3M7 8l5-5 5 5"/></symbol><symbol id="ic-house" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></symbol><symbol id="ic-chart" viewBox="0 0 24 24"><path d="M4 19V9m8 10V4m8 15v-6" stroke-width="3"/></symbol><symbol id="ic-board" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h2v4m7-4h3l-3 4h3m-6-4v.1m0 3.9v.1"/></symbol><symbol id="ic-cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 10-12 10-12 0zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-5 0h10"/></symbol></defs></svg>
@@ -137,6 +156,7 @@ body:not([data-page="home"]) #quienes-somos{display:none}
 </dialog>
 <div class="league-layout"><main id="inicio"><h1 id="page-heading" class="route-heading" tabindex="-1">Silver Sport RD</h1>
 <aside class="league-rail" aria-label="Deportes"><nav aria-label="Ligas y secciones"><a href="nba/" data-league="nba"><img class="league-logo" src="liga-nba.png" width="25" height="23" alt="" decoding="async">NBA</a><a href="mlb/" data-league="mlb"><img class="league-logo" src="liga-mlb.png" width="25" height="23" alt="" decoding="async">MLB</a><a href="nhl/" data-league="nhl"><img class="league-logo" src="liga-nhl.png" width="25" height="23" alt="" decoding="async">NHL</a><a href="lidom/" class="extra-nav"><img class="league-logo" src="liga-lidom.png" width="25" height="23" alt="" decoding="async">LIDOM</a><a href="pronostico/" class="extra-nav">Pronóstico</a><a href="noticias/" class="extra-nav">Noticias</a><a href="multimedia/" class="extra-nav">Multimedia</a></nav><div id="rdClock"><svg class="ico" aria-hidden="true"><use href="#ic-time"/></svg><span>Hora RD</span></div></aside>
+
 <section id="news-cover" class="news-cover" aria-labelledby="news-cover-title" hidden>
 <div id="news-cover-photo" class="news-cover-photo" hidden></div>
 <div class="news-cover-copy"><p id="news-cover-label" class="eyebrow">NOTICIA DESTACADA</p>
@@ -183,7 +203,12 @@ body:not([data-page="home"]) #quienes-somos{display:none}
   <label>Fecha de los juegos <input type="date" required id="lidom-day"></label></form>
 <p id="lidom-status" role="status"></p><div class="extra-grid" id="lidom-games"></div>
 <a href="lidom/" id="lidom-full-link" class="media-action" hidden>Ver posiciones y estadísticas de LIDOM</a>
-<div id="lidom-league-details"><div class="leader-actions"><button type="button" data-leader-positions>Posiciones</button><button type="button" class="leader-launch" data-leader-open="lidom" aria-controls="lidom-season-leaders" aria-expanded="false">Líderes</button></div><h2 id="lidom-position-title" tabindex="-1">Posiciones de la serie regular</h2><button type="button" id="lidom-position-refresh">Actualizar posiciones</button><p id="lidom-table-status" class="extra-note" role="status"></p><div class="extra-scroll"><table id="lidom-standings" hidden><thead><tr><th scope="col">Equipo</th><th scope="col"><abbr title="Jugados">J</abbr></th><th scope="col"><abbr title="Ganados">G</abbr></th><th scope="col"><abbr title="Perdidos">P</abbr></th><th scope="col">PCT</th><th scope="col"><abbr title="Juegos detrás del líder">DIF</abbr></th><th scope="col">Racha</th></tr></thead><tbody></tbody></table></div>
+<div id="lidom-league-details"><div class="leader-actions"><button type="button" data-leader-positions>Posiciones</button><button type="button" class="leader-launch" data-leader-open="lidom" aria-controls="lidom-season-leaders" aria-expanded="false">Líderes</button></div>
+<section id="lidom-rr-panel" aria-labelledby="lidom-position-title" hidden>
+<h2 id="lidom-position-title" tabindex="-1">Tabla de posiciones Round Robin</h2>
+<div class="extra-scroll" tabindex="0" aria-label="Tabla deslizante de posiciones del Round Robin"><table id="lidom-rr-standings" hidden><thead><tr><th scope="col">Equipo</th><th scope="col"><abbr title="Jugados">J</abbr></th><th scope="col"><abbr title="Ganados">G</abbr></th><th scope="col"><abbr title="Perdidos">P</abbr></th><th scope="col">PCT</th><th scope="col"><abbr title="Juegos detrás del líder">DIF</abbr></th><th scope="col"><abbr title="Diferencia de carreras">DC</abbr></th><th scope="col">Racha</th></tr></thead><tbody></tbody></table></div>
+<p id="lidom-rr-status" class="extra-note" role="status">Cargando posiciones…</p></section>
+<h2 id="lidom-regular-position-title" tabindex="-1">Posiciones de la serie regular</h2><button type="button" id="lidom-position-refresh">Actualizar posiciones</button><p id="lidom-table-status" class="extra-note" role="status"></p><div class="extra-scroll"><table id="lidom-standings" hidden><thead><tr><th scope="col">Equipo</th><th scope="col"><abbr title="Jugados">J</abbr></th><th scope="col"><abbr title="Ganados">G</abbr></th><th scope="col"><abbr title="Perdidos">P</abbr></th><th scope="col">PCT</th><th scope="col"><abbr title="Juegos detrás del líder">DIF</abbr></th><th scope="col">Racha</th></tr></thead><tbody></tbody></table></div>
 <section class="season-leaders" data-leaders="lidom" id="lidom-season-leaders" aria-labelledby="lidom-season-title" hidden>
 <div class="season-leaders-heading"><h2 id="lidom-season-title" tabindex="-1" data-leader-title>Líderes de temporada</h2><button type="button" data-leader-back>Volver</button></div>
 <div class="season-leaders-body"><div class="season-leaders-toolbar">
@@ -469,4 +494,5 @@ body:not([data-page="home"]) #quienes-somos{display:none}
 </footer>
 
 <script src="adsterra-banners.js?v=rutas-rd20261222" defer></script>
+<script defer src="lidom-round-robin.js?v=round-robin-final-20261228"></script>
 </body></html>
