@@ -6,10 +6,25 @@
  const nhl={'offensive.points':'Puntos','offensive.goals':'Goles','offensive.assists':'Asistencias','general.plusMinus':'Más/menos (+/–)','offensive.powerPlayGoals':'Goles en superioridad','offensive.gameWinningGoals':'Goles decisivos','offensive.shotsTotal':'Tiros a puerta','general.wins':'Victorias de porteros','defensive.saves':'Atajadas','defensive.shutouts':'Porterías a cero'};
  const links={lidom:'https://lidom.com/estadisticas/',nba:'https://www.espn.com/nba/stats',nhl:'https://www.espn.com/nhl/stats',mlb:'https://www.mlb.com/stats'};
  const groups={hitting:batting,pitching};
+ // Categories are presentation groups only; the source fields and rankings remain unchanged.
+ const ordered=(all,keys)=>Object.fromEntries(keys.map(key=>[key,all[key]]).filter(([,label])=>label));
+ const leagues={
+  nba:[
+   ['puntos','Anotación y creación',ordered(nba,['offensive.avgPoints','offensive.avgAssists','offensive.avgThreePointFieldGoalsMade'])],
+   ['defensa','Rebotes y defensa',ordered(nba,['general.avgRebounds','defensive.avgSteals','defensive.avgBlocks'])],
+   ['eficiencia','Eficiencia de tiro',ordered(nba,['offensive.fieldGoalPct','offensive.threePointFieldGoalPct','offensive.freeThrowPct'])],
+   ['totales','Totales y actuaciones',ordered(nba,['offensive.points','general.rebounds','offensive.assists','general.doubleDouble','general.tripleDouble'])]
+  ],
+  nhl:[
+   ['ataque','Producción ofensiva',ordered(nhl,['offensive.points','offensive.goals','offensive.assists','offensive.shotsTotal'])],
+   ['impacto','Impacto y situaciones especiales',ordered(nhl,['general.plusMinus','offensive.powerPlayGoals','offensive.gameWinningGoals'])],
+   ['porteria','Porteros',ordered(nhl,['general.wins','defensive.saves','defensive.shutouts'])]
+  ]
+ };
  const zone='America/Santo_Domingo',cache=new Map(),busy=new Map();
  const safe=v=>String(v??'').slice(0,90);
  const number=v=>typeof v==='number'?Number.isFinite(v):/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(String(v??'').trim());
- const node=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n};
+ const node=(tag,s='')=>{const n=document.createElement(tag);n.textContent=s;return n};
  function year(league){
   const d=new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date()),y=Number(d.slice(0,4)),m=Number(d.slice(5,7));
   return y-(m<(league==='lidom'?8:3)?1:0);
@@ -22,7 +37,7 @@
  }
  const lidomLogo=id=>/^(667|668|669|670|671|672)$/.test(String(id??''))?'equipo-lidom-'+id+'.svg':'';
  function playerCell(name,photo,alternate,teamLogo,teamName){
-  const cell=node('td',''),label=node('span',''),portrait=node('span',name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
+  const cell=node('td',''),label=node('span',''),identity=node('span',''),portrait=node('span',name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
   label.className='leader-player';portrait.className='leader-avatar';portrait.setAttribute('aria-hidden','true');
   if(teamLogo){
    const logo=node('img','');logo.alt='';logo.width=35;logo.height=35;logo.className='leader-team-logo';logo.loading='lazy';logo.decoding='async';
@@ -37,7 +52,9 @@
    image.addEventListener('error',fail,{once:true});portrait.append(image);image.src=url;
   };
   request(photo,alternate);
-  label.append(portrait,node('span',name));cell.append(label);return cell;
+  const playerName=node('span',name),team=node('span',teamName||'–');
+  identity.className='leader-identity';playerName.className='leader-name';team.className='leader-team-name';
+  identity.append(playerName,team);label.append(portrait,identity);cell.append(label);return cell;
  }
  function baseball(data,stat,y,l){
   const category=data.leagueLeaders?.find(x=>x.season==String(y)&&x.leaderCategory===stat);
@@ -77,48 +94,57 @@
   const refresh=get('refresh'),status=get('status'),source=get('source'),title=get('title');
   const launch=document.querySelector('[data-leader-open="'+panel.dataset.leaders+'"]');
   const list=node('div','');list.className='leader-all';list.setAttribute('data-leader-all','');
-  get('table').closest('.extra-scroll').replaceWith(list);
+  const quick=node('nav');quick.className='leader-group-nav';quick.setAttribute('aria-label','Grupos de estadísticas');
+  get('table').closest('.extra-scroll').replaceWith(quick,list);
   jumpSelect.closest('label').firstChild.textContent='Ir a categoría ';
   const track=id=>id&&document.getElementById(id);
   const jump=target=>{target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});};
   let league=panel.dataset.leaders==='lidom'?'lidom':'nba',seq=0,shownLeague='';
-  function definitions(l){return l==='lidom'||l==='mlb'?[['hitting','Bateo',batting],['pitching','Pitcheo',pitching]]:[['','',l==='nba'?nba:nhl]]}
+  function definitions(l){return l==='lidom'||l==='mlb'?[['hitting','Bateo',batting],['pitching','Pitcheo',pitching]]:leagues[l]}
   function render(force=false){
    if(panel.hidden||(!force&&shownLeague===league&&list.childElementCount))return;
    const run=++seq,l=league;shownLeague=l;
    title.textContent='Líderes de temporada · '+l.toUpperCase();
-   if(l==='lidom'){source.removeAttribute('href');source.textContent='Datos de la liga';}
-   else{source.href=links[l];source.textContent='Consultar estadísticas originales';}
+   source.href=links[l];source.textContent='Consultar estadísticas originales';
    status.textContent='Cargando categorías…';refresh.disabled=true;
    const todo=[],opts=[new Option('Todas las categorías','')];
-   list.replaceChildren();
+   list.replaceChildren();quick.replaceChildren();
    for(const [group,label,categories] of definitions(l)){
-    const band=node('div','');band.className='leader-band';
-    if(label){const h=node('h3',label);h.className='leader-band-title';band.append(h);}
+    const band=node('section'),head=node('div'),h=node('h3',label),count=node('span',Object.keys(categories).length+' categorías'),grid=node('div');
+    band.className='leader-band';head.className='leader-band-head';h.className='leader-band-title';count.className='leader-band-count';grid.className='leader-band-grid';
+    h.id=panel.id+'-group-'+group;h.tabIndex=-1;band.setAttribute('aria-labelledby',h.id);
+    head.append(h,count);band.append(head,grid);
+    const shortcut=node('button',label);shortcut.type='button';shortcut.className='leader-group-link';shortcut.onclick=()=>jump(h);
+    quick.append(shortcut);
+    const optgroup=document.createElement('optgroup');optgroup.label=label;
     for(const [key,name] of Object.entries(categories)){
-     const card=node('section',''),heading=node(label?'h4':'h3',name),msg=node('p','Cargando…');
+     const card=node('section'),heading=node('h4',name),msg=node('p','Cargando…');
      card.className='leader-category';card.dataset.leaderCategory=key;
      heading.id=panel.id+'-'+group+'-'+key;heading.tabIndex=-1;
-     card.setAttribute('aria-labelledby',heading.id);msg.className='extra-note';
-     card.append(heading,msg);band.append(card);
-     opts.push(new Option(label?label+' · '+name:name,heading.id));
+     card.setAttribute('aria-labelledby',heading.id);msg.className='extra-note leader-card-state';
+     card.setAttribute('aria-busy','true');card.append(heading,msg);grid.append(card);
+     optgroup.append(new Option(name,heading.id));
      todo.push({group,key,name,card,msg});
     }
-    list.append(band);
+    opts.push(optgroup);list.append(band);
    }
    jumpSelect.replaceChildren(...opts);
    function paint(cat,data){
+    cat.card.setAttribute('aria-busy','false');
     if(!data.rows.length){cat.msg.textContent='La fuente no publica datos para esta categoría.';return;}
     cat.msg.remove();
-    const wrapper=node('div',''),table=node('table',''),caption=node('caption',l.toUpperCase()+(data.season?' '+data.season:'')+' · Serie regular');
+    const wrapper=node('div'),table=node('table'),caption=node('caption',(data.season?data.season+' · ':'')+'Serie regular');
     wrapper.className='leader-table-wrap';table.className='leader-category-table';
     caption.className='leader-caption';table.append(caption);
     const head=table.createTHead().insertRow();
-    for(const text of ['#','Jugador','Equipo','Marca']){const th=node('th',text);th.scope='col';head.append(th);}
+    for(const text of ['#','Jugador y equipo','Marca']){const th=node('th',text);th.scope='col';head.append(th);}
     const body=table.createTBody();wrapper.append(table);cat.card.append(wrapper);
     const renderRows=(start,end)=>{
      const rows=data.rows.slice(start,end).map(([rank,name,team,value,photo,alt,logo])=>{
-      const tr=node('tr','');tr.append(node('td',rank),playerCell(name,photo,alt,logo,team),node('td',team),node('td',value));return tr;
+      const tr=node('tr'),place=node('td'),rankBadge=node('span',rank),mark=node('td',value);
+      place.className='leader-position';rankBadge.className='leader-rank';mark.className='leader-mark';
+      if(String(rank)==='1')tr.classList.add('leader-first');
+      place.append(rankBadge);tr.append(place,playerCell(name,photo,alt,logo,team),mark);return tr;
      });
      body.append(...rows);
     };
@@ -131,19 +157,21 @@
      cat.card.append(more);
     }
    }
-   let i=0,success=0,failed=0;
+   let i=0,success=0,failed=0,empty=0;
    async function worker(){
     while(run===seq&&i<todo.length){
      const cat=todo[i++];
      try{const raw=await fetchBoard(l,cat.group,cat.key,force);if(run!==seq)return;
       const out=l==='lidom'||l==='mlb'?baseball(raw,cat.key,year(l),l):espn(raw,cat.key);
-      if(out.rows.length)success++;paint(cat,out);
-     }catch{if(run===seq){failed++;cat.msg.textContent='No disponible en este momento.';}}
+      if(out.rows.length)success++;else empty++;paint(cat,out);
+     }catch{if(run===seq){failed++;cat.card.setAttribute('aria-busy','false');cat.msg.textContent='No disponible en este momento.';}}
     }
    }
    void Promise.all(Array.from({length:Math.min(4,todo.length)},worker)).then(()=>{
     if(run!==seq)return;refresh.disabled=false;
-    status.textContent=failed?(success?'Algunas categorías no cargaron. Pulsa Actualizar para reintentar.':'No se pudieron cargar los líderes. Pulsa Actualizar para reintentar.'):'Desliza hacia abajo para ver todas las categorías.';
+    status.textContent=success
+     ?success+' de '+todo.length+' categorías con datos.'+(failed?' '+failed+' no disponibles; puedes reintentar.':'')+(empty?' '+empty+' sin datos publicados.':'')
+     :failed?'No se pudieron cargar los líderes. Pulsa Actualizar para reintentar.':'No hay datos publicados para la temporada.';
    });
   }
   function switchLeague(l){if(!['nba','mlb','nhl'].includes(l)||l===league)return;league=l;seq++;shownLeague='';if(!panel.hidden)render();}

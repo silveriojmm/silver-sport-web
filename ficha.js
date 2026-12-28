@@ -95,6 +95,93 @@ function teamMark(league,t,seed){
  img.src=given||fallback;
  return img;
 }
+// Game leaders: align the same statistical categories for visitor and home.
+const leaderCatalog={
+ nba:[['points','Puntos','pts','point'],['rebounds','Rebotes','reb','totalrebounds'],['assists','Asistencias','ast'],['threepointfieldgoalsmade','Triples anotados','3pm','3pt','threepointers','threepointfieldgoals'],['steals','Robos','stl'],['blocks','Tapones','blk'],['turnovers','Pérdidas','to']],
+ nhl:[['goals','Goles','g'],['assists','Asistencias','a'],['points','Puntos','pts'],['shots','Tiros a portería','sog','shotsongoal','shotsonnet'],['saves','Paradas','sv'],['savepercentage','% de paradas','sv%'],['hits','Golpes','hit'],['blockedshots','Tiros bloqueados','blk','blocks']],
+ mlb:[['hits','Hits','h'],['homeruns','Jonrones','hr'],['runsbattedin','Carreras impulsadas','rbi','runsbattedin'],['runs','Carreras','r'],['strikeouts','Ponches','so','k'],['pitcherstrikeouts','Ponches del lanzador','pitchingstrikeouts'],['inningspitched','Entradas lanzadas','ip'],['saves','Salvadas','sv'],['stolenbases','Bases robadas','sb']]
+};
+const leaderKey=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9%]/g,'');
+function leaderCategory(league,item){
+ const raw=[item.name,item.displayName,item.shortDisplayName].map(leaderKey).filter(Boolean);
+ const choices=leaderCatalog[league]||[];
+ const rank=choices.findIndex(entry=>[entry[0],entry[1],...entry.slice(2)].map(leaderKey).some(key=>raw.includes(key)));
+ return rank>=0?{key:choices[rank][0],label:choices[rank][1],rank}:{key:raw[0]||'',label:translate(item.displayName||item.shortDisplayName||item.name||''),rank:choices.length};
+}
+function leaderValue(leader){
+ const v=leader?.displayValue??leader?.mainStat?.value??leader?.value;
+ return v==null||String(v).trim()===''?'':String(v).trim();
+}
+function leaderEntries(item){
+ const list=(Array.isArray(item.leaders)?item.leaders:[]).filter(x=>leaderValue(x)!==''&&(x.athlete?.displayName||x.athlete?.fullName));
+ if(!list.length)return [];
+ const first=list[0],numeric=typeof first.value==='number'&&Number.isFinite(first.value);
+ // Include providers' explicitly supplied ties, but never the lower-ranked records.
+ const tied=list.filter((x,i)=>i===0||(numeric?x.value===first.value:leaderValue(x)===leaderValue(first)));
+ const seen=new Set();return tied.filter(x=>{const key=String(x.athlete?.id||x.athlete?.displayName||x.athlete?.fullName);if(seen.has(key))return false;seen.add(key);return true});
+}
+function leaderFace(league,athlete,label){
+ const src=athlete?.headshot?.href;
+ const face=league==='nba'&&!src?nbaHeadshot(athlete?.id,label):el('span',label.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase(),'ficha-leader-portrait');
+ face.classList.add('ficha-leader-portrait');face.setAttribute('aria-hidden','true');
+ if(typeof src==='string'&&/^https:\/\//i.test(src)){
+  const photo=el('img');photo.alt='';photo.width=44;photo.height=44;photo.loading='eager';photo.decoding='async';photo.referrerPolicy='no-referrer';photo.hidden=true;
+  photo.addEventListener('load',()=>{photo.hidden=false;},{once:true});photo.addEventListener('error',()=>photo.remove(),{once:true});photo.src=src;face.append(photo);
+ }
+ return face;
+}
+function gameLeaders(league,data,teams,seed,pre){
+ const groups=(Array.isArray(data)?data:[]).filter(g=>Array.isArray(g.leaders)&&g.leaders.some(x=>leaderEntries(x).length));
+ if(!groups.length)return null;
+ const sameTeam=(a,b)=>{const ai=a?.team?.id,bi=b?.team?.id,ac=a?.team?.abbreviation,bc=b?.team?.abbreviation;return (ai!=null&&bi!=null&&String(ai)===String(bi))||(ac&&bc&&String(ac).toUpperCase()===String(bc).toUpperCase());};
+ // Header team order is authoritative; fall back only to actual leader groups if absent.
+ const clubs=teams.length===2?teams.map(t=>({team:t,group:groups.find(g=>sameTeam(t,g))})):groups.map(g=>({team:g,group:g}));
+ const categories=new Map();
+ clubs.forEach((club,index)=>{for(const item of club.group?.leaders||[]){const entries=leaderEntries(item);const spec=leaderCategory(league,item);if(!spec.key||!spec.label||!entries.length)continue;
+  if(!categories.has(spec.key))categories.set(spec.key,{...spec,byClub:new Map()});
+  const category=categories.get(spec.key);if(!category.byClub.has(index))category.byClub.set(index,entries);
+ }});
+ if(!categories.size)return null;
+ const section=el('section',null,'ficha-game-leaders'+(clubs.length===1?' ficha-game-leaders-single':''));
+ section.setAttribute('aria-label',pre?'Líderes antes del partido':'Líderes del partido');
+ section.append(el('h3',pre?'Líderes previos al partido':'Líderes del partido','ficha-leader-title'));
+ if(pre)section.append(el('p','Datos disponibles antes del inicio.','ficha-leader-note'));
+ const header=el('div',null,'ficha-leader-pair ficha-leader-header');
+ clubs.forEach(({team,group})=>{const cell=el('div',null,'ficha-leader-team');const logo=teamMark(league,team,seed)||group&&teamMark(league,group,seed);if(logo)cell.append(logo);const names=el('div',null,'ficha-leader-team-name');names.append(el('strong',name(team)),el('small',team.homeAway==='away'?'Visitante':team.homeAway==='home'?'Local':team.team?.abbreviation||'Equipo'));cell.append(names);header.append(cell)});section.append(header);
+ for(const category of [...categories.values()].sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'es'))){
+  const block=el('section',null,'ficha-leader-category');block.setAttribute('aria-label',category.label);block.append(el('h4',category.label,'ficha-leader-label'));
+  const pair=el('div',null,'ficha-leader-pair');
+  clubs.forEach((club,i)=>{const cell=el('div',null,'ficha-leader-cell');cell.setAttribute('aria-label',name(club.team));const entries=category.byClub.get(i)||[];
+   if(!entries.length)cell.append(el('span','Sin registro disponible','ficha-leader-missing'));
+   for(const entry of entries){const athlete=entry.athlete,label=athlete.displayName||athlete.fullName,player=el('div',null,'ficha-leader-player');player.append(leaderFace(league,athlete,label),el('span',label,'ficha-leader-name'),el('strong',leaderValue(entry),'ficha-leader-value'));cell.append(player)}
+   pair.append(cell)});block.append(pair);section.append(block);
+ }
+ return section;
+}
+const leaderStyle=el('style');leaderStyle.textContent=`
+#gameContent .ficha-game-leaders{margin:1.25rem 0;padding:.85rem;border:1px solid var(--edge,#27394b);border-radius:16px;background:var(--card,#101a25);color:var(--text,#f2f7ff)}
+#gameContent .ficha-leader-title{margin:0 0 .8rem;font-size:1.13rem;letter-spacing:-.015em}
+#gameContent .ficha-leader-note{margin:-.45rem 0 .7rem;font-size:.8rem;color:var(--muted,#a9bfd1)}
+#gameContent .ficha-leader-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+#gameContent .ficha-game-leaders-single .ficha-leader-pair{grid-template-columns:minmax(0,1fr)}
+#gameContent .ficha-leader-header{padding:.6rem .1rem .8rem;border-bottom:1px solid var(--edge,#27394b)}
+#gameContent .ficha-leader-team{display:flex;align-items:center;justify-content:center;gap:.45rem;min-width:0;text-align:left}
+#gameContent .ficha-leader-team .ficha-team-logo{width:38px;height:38px;object-fit:contain;flex:none}
+#gameContent .ficha-leader-team-name{min-width:0;display:grid;gap:0;line-height:1.2}
+#gameContent .ficha-leader-team-name strong{font-size:.9rem;overflow-wrap:anywhere}
+#gameContent .ficha-leader-team-name small{color:var(--muted,#a9bfd1);font-size:.72rem}
+#gameContent .ficha-leader-category+.ficha-leader-category{margin-top:.6rem}
+#gameContent .ficha-leader-label{margin:.75rem 0 .38rem;text-align:center;font-size:.8rem;line-height:1.2;font-weight:800;letter-spacing:.045em;color:var(--muted,#a9bfd1);text-transform:uppercase}
+#gameContent .ficha-leader-cell{min-width:0;padding:.65rem;border:1px solid var(--edge,#27394b);border-radius:12px;background:var(--dark,#09131c);display:grid;align-content:center;gap:.4rem}
+#gameContent .ficha-leader-player{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:.5rem;min-width:0;line-height:1.16}
+#gameContent .ficha-leader-portrait{position:relative;display:grid;place-items:center;overflow:hidden;background:#20344a;color:#cddce9;width:44px;height:44px;border-radius:50%;font-size:.75rem;font-weight:800;flex:none}
+#gameContent .ficha-leader-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#20344a}
+#gameContent .ficha-leader-portrait img[hidden]{display:none}
+#gameContent .ficha-leader-name{font-size:.86rem;font-weight:700;overflow-wrap:anywhere}
+#gameContent .ficha-leader-value{font-size:clamp(1.05rem,2.3vw,1.5rem);font-variant-numeric:tabular-nums;font-weight:850;color:var(--cyan,#66f1ee);overflow-wrap:anywhere;text-align:end}
+#gameContent .ficha-leader-missing{font-size:.76rem;color:var(--muted,#a9bfd1);text-align:center;padding:.45rem 0}
+@media(max-width:560px){#gameContent .ficha-game-leaders{padding:.55rem}#gameContent .ficha-leader-team .ficha-team-logo{width:30px;height:30px}#gameContent .ficha-leader-team-name strong{font-size:.76rem}#gameContent .ficha-leader-cell{padding:.48rem}#gameContent .ficha-leader-player{grid-template-columns:38px minmax(0,1fr);gap:.35rem;text-align:center}#gameContent .ficha-leader-portrait{width:38px;height:38px}#gameContent .ficha-leader-value{text-align:center;grid-row:1;grid-column:2}#gameContent .ficha-leader-name{grid-row:2;grid-column:1/-1;font-size:.81rem;min-height:1.9em;display:grid;align-content:center}}
+`;document.head.append(leaderStyle);
 function headlineResult(l,teams,final,live){
  if(teams.length!==2||(!final&&!live))return '';
  const scores=teams.map(t=>{const raw=String(value(t.score)).trim();return /^\d+$/.test(raw)?Number(raw):NaN;});
@@ -193,10 +280,7 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
  const n=Math.max(0,...teams.map(t=>t.linescores?.length||0));
  if(n){section(l==='mlb'?'Por entrada':l==='nba'?'Por cuarto':'Por período');table(['Equipo',...Array.from({length:n},(_,i)=>i+1),'Total'],teams.map(t=>[t.team?.abbreviation||name(t),...Array.from({length:n},(_,i)=>value(t.linescores?.[i])),value(t.score)]))}
  const totals=teams.map(t=>Number(value(t.score)));if(!pre&&totals.length===2&&totals.every(Number.isFinite))body.append(el('p','Total '+(totals[0]+totals[1])+' · Diferencia '+Math.abs(totals[0]-totals[1]),'matchClock'));
- for(const group of d.leaders||[]){
-  const items=group.leaders||[],rows=items.map(k=>[translate(k.shortDisplayName||k.displayName),k.leaders?.[0]?.athlete?.displayName,k.leaders?.[0]?.displayValue]);
-  if(rows.length){section('Líderes · '+name(group));table(['Categoría','Jugador','Registro'],rows,null,null,l==='nba'?{column:1,ids:new Map(rows.map((row,i)=>[row,items[i].leaders?.[0]?.athlete?.id]))}:null);}
- }
+ const leaders=gameLeaders(l,d.leaders,teams,seed,pre);if(leaders)body.append(leaders);
  if(info.attendance)body.append(el('p','Asistencia · '+Number(info.attendance).toLocaleString('es-DO')));
  if(info.officials?.length)body.append(el('p','Oficiales · '+info.officials.map(o=>o.displayName||o.fullName).filter(Boolean).join(', ')));
  if(l!=='nba')for(const g of d.injuries||[])if(g.injuries?.length){section('Lesiones · '+name(g));g.injuries.forEach(x=>body.append(el('p',[x.athlete?.displayName,x.status,x.details?.type].filter(Boolean).join(' · '))))}

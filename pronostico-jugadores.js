@@ -38,11 +38,38 @@
      const name=parts[0],code=parts[1],id=key(name);
      const photo=[...cell.querySelectorAll('img')].map(i=>i.getAttribute('src')).find(s=>photoRx.test(s||''));
      const profile=group.get(id)||{name,code,photo,markets:[]};
+     const embedded=cell.querySelector('img.forecast-pro-photo')?.getAttribute('srcset')?.split(' ')[0];
+     if(embedded?.startsWith('data:image/'))profile.localPhoto=embedded;
      if(!profile.photo)profile.photo=photo;
      const data={market,line:text(cells[nameCol+1]),odds:text(cells[head.indexOf('Cuota')]),l5:text(cells[head.indexOf('Últ. 5')]),l10:text(cells[head.indexOf('Últ. 10')]),margin:text(cells[head.findIndex(x=>x.startsWith('Margen'))]),hit:text(cells[head.findIndex(x=>x.includes('acierto histórico'))]),pro:text(cells[plus]),con:text(cells[minus]),proExtra:'',conExtra:'',games:Array.from({length:10},(_,i)=>text(cells[j1+i])).filter(Boolean)};
      profile.markets.push(data);group.set(id,profile);if(photo)ids.set(photo.match(photoRx)[1],profile);
      links.push({target:label,profile,data});
    }
+ }
+ // A milestone card may have a different provider ID or no betting-market row.
+ // Resolve by verified displayed name + team, and retain its five real values.
+ const milestoneLinks=new Map();
+ for(const h of root.querySelectorAll('.sf9-milestone-card h4')){
+   const name=tidy(h.querySelector('.sf9-player-name')?.textContent).replace(/^\d+\.\s*/, '');
+   const code=tidy(h.querySelector('.sf9-team-name')?.textContent);
+   const parent=h.closest('.forecast-market');
+   const title=tidy(parent?.querySelector('h3')?.textContent);
+   const match=title.match(/(\d+)\s+(puntos|rebotes|asistencias)/i);
+   if(!name||!code||!match)continue;
+   const id=key(name);let profile=group.get(id);
+   if(profile&&profile.code!==code)continue;
+   const image=h.querySelector('img.sf9-portrait'),photo=image?.getAttribute('src'),local=image?.getAttribute('srcset')?.split(' ')[0];
+   if(!profile){profile={name,code,photo,markets:[]};group.set(id,profile);}
+   if(!profile.photo&&photo)profile.photo=photo;
+   if(local?.startsWith('data:image/'))profile.localPhoto=local;
+   if(photo&&photoRx.test(photo))ids.set(photo.match(photoRx)[1],profile);
+   const threshold=Number(match[1]), metric=match[2].toLowerCase();
+   const games=[...h.querySelectorAll('.sf9-chip')].map(chip=>({value:tidy(chip.textContent),hit:chip.classList.contains('hit')}));
+   if(!games.length)continue;
+   const count=games.filter(g=>g.hit).length;
+   const avg=tidy(h.querySelector('.sf9-mean')?.textContent).replace(/^Prom\.\s*/, '');
+   const data={market:title,kind:'milestone',threshold,metric,line:threshold+' '+metric+' o más',l5:count+'/'+games.length,hit:Math.round(count/games.length*100)+'%',avg,games:games.map(g=>g.value+' '+(g.hit?'✅':'❌'))};
+   profile.markets.push(data);milestoneLinks.set(h,{profile,data});
  }
  if(!group.size)return;
  const dialog=mk('dialog','','ss-forecast-player');dialog.setAttribute('aria-labelledby','ss-forecast-player-name');document.body.append(dialog);
@@ -58,10 +85,19 @@
  const fallbackPhoto=(profile)=>{const initials=mk('span',profile.name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''),'ss-fp-initials');
    const cell=mk('div','','ss-fp-photo');cell.append(initials);
    function put(src){if(!src)return;const img=mk('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.onload=()=>{initials.hidden=true;img.hidden=false};img.onerror=()=>img.remove();img.hidden=true;img.src=src;cell.append(img);}
-   put(profile.photo);return {cell,put};
+   put(profile.localPhoto||profile.photo);return {cell,put};
  };
  function details(data){
    const sec=mk('section','','ss-fp-section'),h=mk('h3',data.market||'Línea del pronóstico');sec.append(h,mk('p',data.line,'ss-fp-line'));
+   if(data.kind==='milestone'){
+     const dl=mk('dl','','ss-fp-stats');
+     dl.append(statsBox('Meta alcanzada',data.l5),statsBox('Promedio últimos 5',data.avg));
+     const badge=hitBadge(data.hit);
+     if(badge){const stat=statsBox('Cumplimiento histórico','');stat.lastElementChild.replaceChildren(badge);dl.append(stat);}
+     const list=mk('ol','','ss-fp-games');list.append(...data.games.map((value,i)=>mk('li','J'+(i+1)+' · '+value)));
+     sec.append(dl,mk('h4','Últimos cinco partidos disputados'),list);
+     return sec;
+   }
    const dl=mk('dl','','ss-fp-stats');
    [[ 'Cuota al corte',data.odds],['Últimos 5',data.l5],['Últimos 10',data.l10],['Margen',data.margin]].forEach(([k,v])=>{if(v)dl.append(statsBox(k,v));});
    const badge=hitBadge(data.hit);
@@ -80,16 +116,16 @@
  function open(profile,active,btn){
    last=btn;const seq=++revision;
    const top=mk('div','','ss-fp-top');top.append(mk('span','SILVER SPORT · PRONÓSTICO'));
-   const close=mk('button','Cerrar ficha');close.type='button';close.onclick=()=>dialog.close();top.append(close);
+   const close=mk('button','Cerrar ficha');close.type='button';close.onclick=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');revision++;last?.focus({preventScroll:true});}};top.append(close);
    const hero=mk('header','','ss-fp-hero'),p=fallbackPhoto(profile),who=mk('div'),name=mk('h2',profile.name);name.id='ss-forecast-player-name';
    const t=teamInfo(profile.code),team=mk('p',t?.displayName||profile.code),jersey=mk('p','Dorsal: consultando…');
    const logo=mk('img');logo.alt='';logo.className='ss-fp-club';logo.src='https://a.espncdn.com/i/teamlogos/nba/500/'+away(profile.code)+'.png';logo.onerror=()=>logo.remove();
    who.append(name,team,jersey);hero.append(p.cell,who,logo);
    const season=mk('section','','ss-fp-section');season.append(mk('h3','Promedios de temporada'),mk('p','Consultando estadísticas de temporada…'));
-   const record=mk('div');record.append(mk('h3','Líneas y análisis del pronóstico','ss-fp-caption'));
+   const record=mk('div');record.append(mk('h3','Historial y análisis del pronóstico','ss-fp-caption'));
    const ordered=active?[active,...profile.markets.filter(m=>m!==active)]:profile.markets;
    for(const m of ordered)record.append(details(m));
-   deck.replaceChildren(top,hero,season,record);dialog.replaceChildren(deck);dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});
+   deck.replaceChildren(top,hero,season,record);dialog.replaceChildren(deck);if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');dialog.scrollTop=0;close.focus({preventScroll:true});
    function showMissing(){if(seq!==revision||!dialog.open)return;jersey.textContent='Dorsal no verificado';season.lastElementChild.textContent='No pude verificar los promedios de temporada. Los partidos del pronóstico siguen disponibles abajo.';}
    espnId(profile).then(a=>{
      if(seq!==revision||!dialog.open)return;
@@ -130,10 +166,20 @@
    if(h.closest('.sf18-review-card')){
      const badge=hitBadge(teamHistorical(h));if(badge)addCardBadge(h,badge);
    }
-   const code=[...h.querySelectorAll('img')].map(i=>i.getAttribute('src')?.match(photoRx)?.[1]).find(id=>ids.has(id));
-   if(!code)continue;const profile=ids.get(code);
+   const direct=milestoneLinks.get(h);
+   if(direct){links.push({target:h,...direct});continue;}
+   const cardName=tidy(h.querySelector('.sf9-player-name')?.textContent).replace(/^\d+\.\s*/,'');
+   const cardTeam=h.querySelector('img.sf9-club')?.getAttribute('alt');
+   const nameProfile=cardName?group.get(key(cardName)):null;
+   const photoId=[...h.querySelectorAll('img')].map(i=>i.getAttribute('src')?.match(photoRx)?.[1]).find(id=>ids.has(id));
+   const profile=nameProfile&&(!cardTeam||cardTeam===nameProfile.code)?nameProfile:photoId?ids.get(photoId):null;
+   if(!profile)continue;
+   const local=h.querySelector('img.sf9-portrait,img.forecast-pro-photo')?.getAttribute('srcset')?.split(' ')[0];
+   if(local?.startsWith('data:image/'))profile.localPhoto=local;
    const market=tidy(h.closest('.sf9-pair')?.querySelector('h4')?.textContent||h.closest('.forecast-market')?.querySelector('h3')?.textContent);
-   const selection=profile.markets.find(m=>m.market===market)||profile.markets.find(m=>{const line=m.line.match(/(?:Más|Menos) [0-9.]+ [A-Z0-9]+/u)?.[0];return line&&text(h).includes(line);});
+   const meta=h.closest('.sf9-pair')?.querySelector('h4')?.textContent.match(/(\d+)\+\s*(PTS|REB|AST)/);
+   const metric=meta?{PTS:'puntos',REB:'rebotes',AST:'asistencias'}[meta[2]]:null;
+   const selection=(meta&&profile.markets.find(m=>m.kind==='milestone'&&m.threshold===Number(meta[1])&&m.metric===metric))||profile.markets.find(m=>m.market===market)||profile.markets.find(m=>{const line=m.line.match(/(?:Más|Menos) [0-9.]+ [A-Z0-9]+/u)?.[0];return line&&text(h).includes(line);});
    if(selection&&h.closest('.sf18-review-card')){const card=h.closest('.sf18-review-card');selection.proExtra=text(card.querySelector('.sf18-pro p'));selection.conExtra=text(card.querySelector('.sf18-con p'));}
    if(h.closest('.sf18-review-card')&&!h.querySelector('.ss-fp-hit')){
      const badge=hitBadge(selection?.hit);if(badge)addCardBadge(h,badge);
