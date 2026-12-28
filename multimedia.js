@@ -45,7 +45,8 @@
   const heading=document.createElement('h3');heading.textContent='Resumen en video';card.append(heading);
   const href=SilverRoute.url('multimedia','?'+new URLSearchParams({liga:league,fecha:date}));
   const link=document.createElement('a');link.href=href;link.textContent='Ver el resumen en Multimedia';
-  if(!clip.embed){card.append(link);return card;}
+  const direct=document.createElement('a');direct.href='https://www.youtube.com/watch?v='+clip.id;direct.target='_blank';direct.rel='noopener noreferrer';direct.className='score-recap-archive media-direct-link';direct.dataset.youtubeFallback='';direct.textContent='Ver en YouTube';
+  if(!clip.embed){card.append(direct,link);return card;}
   const details=document.createElement('details'),button=document.createElement('summary'),slot=document.createElement('div');
   button.className='score-recap-play';
   const poster=document.createElement('img');poster.src='https://i.ytimg.com/vi/'+clip.id+'/hqdefault.jpg';poster.alt='';poster.loading='lazy';poster.referrerPolicy='no-referrer';
@@ -53,7 +54,7 @@
   const label=document.createElement('span');label.textContent='▶ Reproducir resumen';button.append(poster,label);
   slot.className='media-player';slot.dataset.mediaVideo=clip.id;
   link.className='score-recap-archive';
-  details.append(button,slot);card.append(details,link);details.addEventListener('toggle',syncPlayers);
+  details.append(button,slot);card.append(details,direct,link);details.addEventListener('toggle',syncPlayers);
   return card;
  };
  const youtube='https://www.youtube.com';
@@ -74,69 +75,68 @@
  }
  function removePlayer(slot,state){
   players.delete(slot);
-  clearTimeout(state.timer);
-  clearTimeout(state.readyTimer);
-  state.label?.remove();
+  clearTimeout(state.timer);clearTimeout(state.readyTimer);state.label?.remove();
   slot.hidden=false;
-  if(state.fallback)state.fallback.hidden=true;
-  try{state.player?.destroy();}finally{slot.replaceChildren();}
+  try{state.player?.destroy();}catch{}finally{slot.replaceChildren();}
  }
  function mountPlayer(slot){
   const id=slot.dataset.mediaVideo;
   if(!/^[-_A-Za-z0-9]{11}$/.test(id))return;
-  const frame=document.createElement('iframe');
-  const card=slot.closest('article');
-  const featuredCard=Boolean(card.dataset.featuredLeague);
-  const fallback=featuredCard?null:card.querySelector('[data-youtube-fallback]');
-  const label=document.createElement('p');
-  label.className='media-preview-label';
-  label.textContent='Vista previa';
-  slot.before(label);
-  slot.hidden=false;
-  const state={player:null,timer:null,readyTimer:null,fallback,label};
-  players.set(slot,state);
-  function setFallback(visible){if(players.get(slot)===state&&fallback)fallback.hidden=!visible;}
-  function useLink(){
-   if(players.get(slot)!==state)return;
-   clearTimeout(state.readyTimer);
-   clearTimeout(state.timer);
-   if(featuredCard){
-    card.dataset.previewUnavailable='true';
-    syncFeatured();
-    return;
-   }
-   setFallback(true);
-   card.style.order='1';
-   label.hidden=true;
-   slot.hidden=true;
-   try{state.player?.destroy();}catch{}
-   slot.replaceChildren();
+  const card=slot.closest('article');if(!card)return;
+  const scoreRecap=Boolean(card.classList.contains('score-recap'));
+  const title=card.querySelector('h3')?.textContent?.trim()||'Resumen deportivo';
+  let fallback=card.querySelector('[data-youtube-fallback]');
+  if(!fallback){
+   fallback=document.createElement('a');fallback.dataset.youtubeFallback='';
+   fallback.href='https://www.youtube.com/watch?v='+id;fallback.target='_blank';fallback.rel='noopener noreferrer';
+   fallback.className='media-direct-link';fallback.textContent='Ver en YouTube';
+   const copy=card.querySelector('.media-copy:last-child');(copy||card).append(fallback);
   }
-  state.readyTimer=setTimeout(useLink,15000);
-  frame.addEventListener('error',useLink,{once:true});
-  const url=new URL('/embed/'+id,youtube);
-  url.search=new URLSearchParams({enablejsapi:'1',origin:location.origin,playsinline:'1',autoplay:'0',rel:'0'});
-  frame.src=url.href;frame.width=720;frame.height=405;
-  frame.title='YouTube: '+slot.closest('article').querySelector('h3').textContent;
-  frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.allow='encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
-  slot.append(frame);
-  youtubeApi().then(YT=>{
+  fallback.hidden=false;
+  const label=document.createElement('p');label.className='media-preview-label';label.hidden=true;slot.before(label);
+  slot.hidden=false;
+  const state={player:null,timer:null,readyTimer:null,fallback,label,started:false};players.set(slot,state);
+  const showNote=text=>{if(players.get(slot)!==state)return;label.textContent=text;label.hidden=false;fallback.hidden=false;};
+  function onError(){
    if(players.get(slot)!==state)return;
-   state.player=new YT.Player(frame,{events:{
-    onReady:()=>clearTimeout(state.readyTimer),
-    onStateChange:({data})=>{
-     clearTimeout(state.timer);
-     if(data===1){
-      setFallback(false);
-      for(const other of players.values())if(other!==state&&other.player?.getPlayerState?.()===1)other.player.pauseVideo();
-     }else if(data===3){
-      state.timer=setTimeout(useLink,12000);
-     }
-    },
-    onError:useLink
-   }});
-  }).catch(()=>{/* El botón nativo no depende de la API de control. */});
+   clearTimeout(state.readyTimer);clearTimeout(state.timer);
+   showNote('Este video no se puede reproducir aquí. Ábrelo en YouTube.');
+   slot.hidden=true;
+   try{state.player?.destroy();}catch{}slot.replaceChildren();
+  }
+  function startPlayer(){
+   if(players.get(slot)!==state||state.started)return;state.started=true;
+   // The user explicitly activated the summary or clicked the visible play button.
+   // Request playback without silently starting any other video.
+   const frame=document.createElement('iframe');
+   const url=new URL('/embed/'+id,youtube);
+   url.search=new URLSearchParams({enablejsapi:'1',origin:location.origin,playsinline:'1',autoplay:'1',rel:'0'});
+   frame.src=url.href;frame.width=720;frame.height=405;frame.title='YouTube: '+title;
+   frame.referrerPolicy='strict-origin-when-cross-origin';
+   frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+   frame.addEventListener('error',onError,{once:true});
+   slot.replaceChildren(frame);
+   // A failed or slow IFrame API must not destroy a usable native player.
+   state.readyTimer=setTimeout(()=>showNote('Si no inicia, pulsa el botón del video o ábrelo en YouTube.'),15000);
+   youtubeApi().then(YT=>{
+    if(players.get(slot)!==state||!slot.contains(frame))return;
+    state.player=new YT.Player(frame,{events:{
+     onReady:()=>{clearTimeout(state.readyTimer);},
+     onAutoplayBlocked:()=>showNote('Pulsa el botón del video para iniciar la reproducción.'),
+     onStateChange:({data})=>{
+      clearTimeout(state.timer);
+      if(data===1){label.hidden=true;for(const other of players.values())if(other!==state&&other.player?.getPlayerState?.()===1)try{other.player.pauseVideo()}catch{}}
+      else if(data===3)state.timer=setTimeout(()=>showNote('Si el video tarda, también puedes abrirlo en YouTube.'),12000);
+     },
+     onError
+    }});
+   }).catch(()=>{/* Preserve native playback and the direct link. */});
+  }
+  if(scoreRecap){startPlayer();return;}
+  const play=document.createElement('button');play.type='button';play.className='media-poster-play';play.setAttribute('aria-label','Reproducir video: '+title);
+  const poster=document.createElement('img');poster.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';poster.alt='';poster.loading='lazy';poster.referrerPolicy='no-referrer';poster.addEventListener('error',()=>poster.remove(),{once:true});
+  const caption=document.createElement('span');caption.textContent='▶ Reproducir video';
+  play.append(poster,caption);slot.append(play);play.addEventListener('click',startPlayer,{once:true});
  }
  function syncPlayers(){
   const visible=[panel,featured].filter(root=>!root.hidden);
@@ -150,7 +150,7 @@
  function syncFeatured(){
   const page=SilverRoute.hash.slice(1);
   const home=page==='inicio';
-  for(const card of featuredCards)card.hidden=(!home&&card.dataset.featuredLeague!==page)||card.dataset.previewUnavailable==='true';
+  for(const card of featuredCards)card.hidden=(!home&&card.dataset.featuredLeague!==page);
   featured.hidden=(!home&&!['nba','lidom','nhl'].includes(page))||featuredCards.every(card=>card.hidden);
   syncPlayers();
  }
