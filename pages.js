@@ -17,11 +17,11 @@
  const homeForecast=$('home-forecast'),homeFavorites=$('home-forecast-favorites');
  function showHomeFavorites(){
   if(homeFavorites.hasChildNodes())return;
-  const headings=[...$('pronostico').querySelectorAll('article.forecast-market > h3')];
+  const headings=[...$('pronostico').querySelectorAll('article.forecast-market > h3, article.forecast-market > .sf9-title > h3')];
   const heading=headings.find(node=>/favorit[oa]s generales|^mis favoritos$/i.test(node.textContent.trim()));
   if(!heading){homeFavorites.textContent='No hay favoritos publicados para este pronóstico.';return;}
-  const copy=heading.parentElement.cloneNode(true);
-  copy.querySelector('h3')?.remove();
+  const copy=heading.closest('article.forecast-market').cloneNode(true);
+  (copy.querySelector('.sf9-title')||copy.querySelector('h3'))?.remove();
   copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
   const reportDate=$('pronostico').querySelector('.sf17-head time')?.cloneNode(true);
   if(reportDate){reportDate.removeAttribute('id');reportDate.className='notice';homeFavorites.append(reportDate);}
