@@ -58,6 +58,18 @@ def with_seo(content,key):
     metadata=json.dumps(seo,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     marker='<script type="application/json" id="ss-route-seo">'+metadata+'</script>'
     assert '</head>' in content and 'id="ss-route-seo"' not in content
+    if key in {'inicio','lidom'}:
+        cover='https://silversportrd.com/silver-sport-portada-lidom.webp'
+        for old,new in [
+            ('property="og:image" content="https://silversportrd.com/silver-sport-whatsapp.jpg"', f'property="og:image" content="{cover}"'),
+            ('property="og:image:secure_url" content="https://silversportrd.com/silver-sport-whatsapp.jpg"', f'property="og:image:secure_url" content="{cover}"'),
+            ('property="og:image:type" content="image/jpeg"','property="og:image:type" content="image/webp"'),
+            ('property="og:image:width" content="1200"','property="og:image:width" content="1600"'),
+            ('property="og:image:height" content="630"','property="og:image:height" content="711"'),
+        ]:
+            assert content.count(old)==1,old
+            content=content.replace(old,new,1)
+        marker+=f'<link rel="image_src" href="{cover}">'
     if key=='inicio':
         webpage={
             '@context':'https://schema.org',
@@ -70,13 +82,26 @@ def with_seo(content,key):
             'isPartOf':{'@type':'WebSite','name':'Silver Sport RD','url':'https://silversportrd.com/'},
             'primaryImageOfPage':{
                 '@type':'ImageObject',
-                'contentUrl':'https://silversportrd.com/silver-sport-whatsapp.jpg',
-                'url':'https://silversportrd.com/silver-sport-whatsapp.jpg',
-                'width':1200,
-                'height':630,
-                'caption':'Silver Sport RD: marcadores, resultados, pronósticos y resúmenes deportivos'
+                'contentUrl':cover,
+                'url':cover,
+                'width':1600,
+                'height':711,
+                'caption':'Silver Sport RD: pelota invernal dominicana, LIDOM Round Robin, NBA, MLB y NHL'
             }
         }
+        organization={
+            '@context':'https://schema.org',
+            '@type':'Organization',
+            '@id':'https://silversportrd.com/#organization',
+            'name':'Silver Sport RD',
+            'url':'https://silversportrd.com/',
+            'description':'Portal deportivo digital de República Dominicana con marcadores, resultados y estadísticas de NBA, LIDOM, MLB y NHL.',
+            'areaServed':{'@type':'Country','name':'República Dominicana'},
+            'logo':{'@type':'ImageObject','url':'https://silversportrd.com/silver-sport-192.png','width':192,'height':192},
+            'image':webpage['primaryImageOfPage']
+        }
+        webpage['publisher']={'@id':organization['@id']}
+        marker+='<script type="application/ld+json">'+json.dumps(organization,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'</script>'
         marker+='<script type="application/ld+json">'+json.dumps(webpage,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'</script>'
     content=content.replace('</head>',marker+'\n</head>',1)
     content,count=re.subn(r'pages\.js\?v=[^"\s]+','pages.js?v=seo-20261226',content,count=1)
