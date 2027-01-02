@@ -125,7 +125,7 @@
    const holder=element('span','','lidom-card-highlights');const count=v=>Number.isInteger(v)&&v>=0;
    for(const side of ['away','home']){const team=data.teams?.[side];if(team?.team?.id!==g.teams?.[side]?.team?.id)continue;
     const bats=Object.values(team.players??{}).filter(p=>p.person?.fullName&&p.stats?.batting?.plateAppearances>0&&['hits','homeRuns','rbi','runs','totalBases'].every(k=>count(p.stats.batting[k]))&&(p.stats.batting.totalBases+p.stats.batting.rbi+p.stats.batting.runs)>0).sort((a,b)=>{const x=a.stats.batting,y=b.stats.batting;return (y.totalBases+y.rbi+y.runs)-(x.totalBases+x.rbi+x.runs)||y.hits-x.hits||a.person.id-b.person.id;});
-    const p=bats[0];if(!p)continue;const v=p.stats.batting,row=element('span','','lidom-card-highlight-row');row.append(element('strong',p.person.fullName),element('small',v.hits+' H · '+v.homeRuns+' HR · '+v.rbi+' CI'));holder.append(row);
+    const p=bats[0];if(!p)continue;const v=p.stats.batting,row=element('span','','lidom-card-highlight-row');row.append(window.SilverAthleteProfile?.button('lidom',{id:p.person.id,name:p.person.fullName,club:team.team.id,clubName:lidomTeams[team.team.id]})||element('strong',p.person.fullName),element('small',v.hits+' H · '+v.homeRuns+' HR · '+v.rbi+' CI'));holder.append(row);
    }if(holder.children.length)main.insertBefore(holder,main.querySelector('.lidom-game-open-label'));
   });
  }
@@ -136,18 +136,17 @@
   const inning=g.linescore?.currentInning,half=g.linescore?.inningHalf;
   const labels={top:'Alta',bottom:'Baja',middle:'Mitad',end:'Fin'};
   const stamp=cancelled?(/postpon/i.test(detail)?'Pospuesto':/cancel/i.test(detail)?'Cancelado':/suspend/i.test(detail)?'Suspendido':'Demorado'):state==='Final'?'Final':state==='Live'?(inning?'En vivo · '+(labels[String(half).toLowerCase()]||'Entrada')+' '+inning:'En vivo'):Number.isFinite(+date)?hourFmt.format(date)+' · RD':'Horario pendiente';
-  const main=element('button','','lidom-game-open');main.type='button';
-  main.setAttribute('aria-haspopup','dialog');
+  const main=element('div','','lidom-game-open');
   const names=['away','home'].map(side=>{const t=g.teams?.[side]?.team;return lidomTeams[t?.id]||t?.name||'Equipo';});
-  main.setAttribute('aria-label','Abrir ficha completa: '+names.join(' vs. '));
-  main.onclick=()=>window.SilverBaseballGame?.open('lidom',g,day.value,main);
+  const action=element('button','Ver ficha completa ›','lidom-game-open-label sap-open-game');action.type='button';action.setAttribute('aria-haspopup','dialog');action.setAttribute('aria-label','Abrir ficha completa: '+names.join(' vs. '));
+  main.onclick=()=>window.SilverBaseballGame?.open('lidom',g,day.value,action);
   main.append(element('span',stamp,'extra-meta'));
   for(const side of ['away','home']){
    const t=g.teams?.[side],row=element('span','','extra-team');
-   row.append(clubBadge(t?.team,'Equipo pendiente'),element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));main.append(row);
+   const badge=clubBadge(t?.team,'Equipo pendiente');const z=t?.team;if(z?.id&&window.SilverAthleteProfile)badge.lastElementChild?.replaceWith(window.SilverAthleteProfile.teamButton('lidom',{id:z.id,name:lidomTeams[z.id]||z.name},lidomTeams[z.id]||z.name));row.append(badge,element('strong',!cancelled&&['Final','Live'].includes(state)&&Number.isFinite(t?.score)?String(t.score):'–'));main.append(row);
   }
   if(g.venue?.name)main.append(element('span',g.venue.name,'extra-meta'));
-  main.append(element('span','Ver ficha completa ›','lidom-game-open-label'));
+  main.append(action);
   box.append(main);
   if(!cancelled&&state==='Final'&&active('lidom'))cardHighlights(g,main);
   if(!cancelled)box.append(lidomGameDetails(g,expanded));
@@ -184,7 +183,7 @@
     positionCache.set(year,{known,totals});
     body.replaceChildren(...teams.map(t=>{
      const row=element('tr'),name=element('th'),streak=t.streak;
-     name.scope='row';name.append(clubBadge(t.team));
+     name.scope='row';const badge=clubBadge(t.team);const open=window.SilverAthleteProfile?.teamButton('lidom',{id:t.team.id,name:lidomTeams[t.team.id]},lidomTeams[t.team.id]);if(open)badge.lastElementChild?.replaceWith(open);name.append(badge);
      const behind=t.leagueGamesBack;
      const gap=behind==='-'?'–':behind==null?'–':String(behind).replace(/\.0$/,'').replace('.',',');
      const run=streak?.streakNumber&&['wins','losses'].includes(streak.streakType)?(streak.streakType==='wins'?'G':'P')+streak.streakNumber:'–';

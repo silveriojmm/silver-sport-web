@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v32-fav-toggle';
+const CACHE='silver-sport-github-webpush-v33-profiles';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -31,11 +31,11 @@ const shell=[
   "nba-resumenes.js?v=resumenes-20261221-rd2",
   "multimedia.js?v=rutas-rd20261222",
   "pronostico-jugadores.css?v=ficha2",
-  "pronostico-jugadores.js?v=pronostico-20261221-rd1",
+  "pronostico-jugadores.js?v=perfiles-20270102",
   "adsterra-banners.css?v=rutas-rd20261222",
   "portafolio-enlace.css?v=2",
   "navigation-refinement.css?v=deportes-20261222-1",
-  "ficha.js?v=ligas-20270101",
+  "ficha.js?v=perfiles-20270102",
   "teams.js?v=51gh",
   "feed.js?v=51gh",
   "player-history.js?v=favoritos-20270101",
@@ -45,25 +45,27 @@ const shell=[
   "browser-background.js?v=51gh",
   "portraits.js?v=51gh",
   "ticket.js?v=rutas-rd20261222",
-  "baseball-gameday.js?v=ligas-20270101",
-  "matchdesk-v20.js?v=ligas-20270101",
+  "baseball-gameday.js?v=perfiles-20270102",
+  "matchdesk-v20.js?v=perfiles-20270102",
   "league-teams.js?v=51gh",
   "leagues.js?v=rutas-rd20261222",
   "install-v18.js?v=instalar-rd1",
   "silver.js?v=rutas-rd20261222",
-  "nba-favorites.js?v=20270101",
+  "nba-favorites.js?v=perfiles-20270102",
   "nba-favorites.css?v=20270101",
-  "league-favorites.js?v=20270102-toggle",
+  "league-favorites.js?v=perfiles-20270102",
   "league-favorites.css?v=20270101",
-  "team-profile.js?v=20270101",
+  "athlete-profile.js?v=perfiles-20270102",
+  "athlete-profile.css?v=perfiles-20270102",
+  "team-profile.js?v=perfiles-20270102",
   "team-profile.css?v=20270101",
-  "standings.js?v=rutas-rd20261222",
-  "ranking.js?v=rutas-rd20261222",
+  "standings.js?v=perfiles-20270102",
+  "ranking.js?v=perfiles-20270102",
   "pronostico-acierto.js?v=20261219",
   "pages.js?v=seo-20261226",
   "analysis-chat.js?v=rutas-rd20261222",
-  "sports-extra.js?v=ligas-20270101",
-  "season-leaders.js?v=posiciones-lidom-rd1",
+  "sports-extra.js?v=perfiles-20270102",
+  "season-leaders.js?v=perfiles-20270102",
   "adsterra-banners.js?v=rutas-rd20261222"
 ].map(at);
 const paths=new Set(shell.map(x=>new URL(x,self.location.origin).pathname));

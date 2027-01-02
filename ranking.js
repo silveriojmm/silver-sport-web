@@ -41,7 +41,7 @@ function detail(a,k,line,label,dir,initial){
  const inner=make('div',null,'gameInner'),close=make('button','Volver'),header=make('div',null,'gameTop'),r=a[0];
  header.append(close,make('strong','SILVER SPORT · NBA'));inner.append(header);close.onclick=()=>sheet.close();
  Portraits.player(inner,'nba',r.name,null,null,r.club,null,r.id);
- inner.append(make('h2',r.name));const area=make('div');inner.append(area);
+ inner.append(make('h2',r.name));const full=window.SilverAthleteProfile?.button('nba',{id:r.id,name:r.name,club:r.club,source:'espn'},'Perfil completo y Game Log');if(full)inner.append(full);const area=make('div');inner.append(area);
  function view(n){
  const games=a.slice(0,n),r=tally(games.map(x=>x[k]),dir,line);
  area.replaceChildren(make('h3',label+' · '+titleLine(dir,line)),make('p',countLine(r)+' · Promedio '+(r.avg?.toFixed(1)??'–'),'matchClock'));

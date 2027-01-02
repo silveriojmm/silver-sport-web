@@ -130,6 +130,7 @@
    espnId(profile).then(a=>{
      if(seq!==revision||!dialog.open)return;
      if(!a){showMissing();return;}
+     const full=window.SilverAthleteProfile?.button('nba',{id:a.id,name:profile.name,club:t?.id,clubName:t?.displayName,clubCode:profile.code,source:'espn'},'Perfil completo · ESPN y Game Log');if(full)who.append(full);
      const j=String(a.jersey??'');jersey.textContent=[/^\d{1,2}$/.test(j)?'#'+j:'Dorsal no verificado',a.position?.displayName||''].filter(Boolean).join(' · ');
      if(!profile.photo)p.put('https://a.espncdn.com/i/headshots/nba/players/full/'+a.id+'.png');
      return NBAFeed.playerHistory(a.id).then(v=>{

@@ -46,7 +46,7 @@
   const p=playerList();
   playersBox.replaceChildren();
   if(!p.length)playersBox.append(el('p','Aún no sigues jugadores. Elige un equipo para ver su plantilla.','notice'));
-  for(const x of p){const r=el('div',null,'nba-fav-row');r.append(el('span','★ '+x.name+' · '+x.clubName),button('Quitar',()=>publicApi.togglePlayer(x)));playersBox.append(r)}
+  for(const x of p){const r=el('div',null,'nba-fav-row');const link=button('★ '+x.name+' · '+x.clubName,()=>window.SilverAthleteProfile?.open('nba',{...x,source:'espn'}));link.className='sap-name-link';r.append(link,button('Quitar',()=>publicApi.togglePlayer(x)));playersBox.append(r)}
   toggle.setAttribute('aria-pressed',String(get(AK,false)===true));toggle.textContent=get(AK,false)===true?'Desactivar avisos':'Activar avisos';
   showHistory();
  }

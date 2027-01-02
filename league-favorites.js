@@ -61,9 +61,9 @@
   const u=runtime[l].ui;if(!u)return;
   const selected=followed(l),p=players(l);
   u.teamRows.replaceChildren();u.playerRows.replaceChildren();
-  for(const t of teams(l).filter(t=>selected.has(String(t.id)))){const r=el('div',null,'nba-fav-row');r.append(el('span','★ '+t.displayName),btn('Quitar',()=>toggleTeam(l,t.id)));u.teamRows.append(r)}
+  for(const t of teams(l).filter(t=>selected.has(String(t.id)))){const r=el('div',null,'nba-fav-row');const link=btn('★ '+t.displayName,()=>window.SilverTeamProfile?.open(l,{id:t.id,name:t.displayName,code:t.abbreviation}));link.className='sap-name-link';r.append(link,btn('Quitar',()=>toggleTeam(l,t.id)));u.teamRows.append(r)}
   if(!selected.size)u.teamRows.append(el('p','No sigues equipos todavía.','notice'));
-  for(const x of p){const r=el('div',null,'nba-fav-row');r.append(el('span','★ '+x.name+' · '+x.clubName),btn('Quitar',()=>togglePlayer(l,x)));u.playerRows.append(r)}
+  for(const x of p){const r=el('div',null,'nba-fav-row');const link=btn('★ '+x.name+' · '+x.clubName,()=>window.SilverAthleteProfile?.open(l,x));link.className='sap-name-link';r.append(link,btn('Quitar',()=>togglePlayer(l,x)));u.playerRows.append(r)}
   if(!p.length)u.playerRows.append(el('p','No sigues jugadores todavía.','notice'));
   u.toggle.textContent=active(l)?'Desactivar avisos':'Activar avisos';u.toggle.setAttribute('aria-pressed',String(active(l)));
   u.history.replaceChildren();

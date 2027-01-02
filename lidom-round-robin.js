@@ -59,7 +59,7 @@
    const row=node('tr'),name=node('th'),club=node('span');name.scope='row';club.className='extra-club';
    const rank=node('span',r.rank+'.');rank.className='lidom-rr-rank';
    const img=node('img');img.src='equipo-lidom-'+r.id+'.svg';img.alt='';img.width=30;img.height=30;img.loading='lazy';
-   club.append(rank,img,node('span',r.name));name.append(club);
+   club.append(rank,img,window.SilverAthleteProfile?.teamButton('lidom',{id:r.id,name:r.name},r.name)||node('span',r.name));name.append(club);
    if(r.rank<=2)row.classList.add('lidom-rr-top');
    row.append(name,...[r.j,r.w,r.l,pct(r.pct),gap(r.gb),r.rd>0?'+'+r.rd:String(r.rd),r.last?r.last+r.streak:'—'].map(v=>node('td',v)));
    return row;

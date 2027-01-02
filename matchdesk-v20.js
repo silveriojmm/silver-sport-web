@@ -73,7 +73,7 @@
      if(!response.ok)throw Error('Summary unavailable');
      const data=await response.json(),competition=data.header?.competitions?.[0],st=competition?.status?.type;
      if(String(competition?.id)!==eventId||!(st?.completed||st?.state==='post'))throw Error('Waiting for final summary');
-     const rows=(highlightProvider(l)?.(data)||[]).map(h=>({team:h.team?.abbreviation||'',name:h.athlete.shortName||h.athlete.displayName,values:h.values.slice(0,3),labels:(h.labels||['PTS','REB','AST']).slice(0,3)}));
+     const rows=(highlightProvider(l)?.(data)||[]).map(h=>({team:h.team?.abbreviation||'',teamId:h.team?.id,id:h.athlete.id,fullName:h.athlete.displayName,name:h.athlete.shortName||h.athlete.displayName,values:h.values.slice(0,3),labels:(h.labels||['PTS','REB','AST']).slice(0,3)}));
      if(!rows.length)throw Error('No player stats');
      highlightCache.set(key,{rows,expires:Date.now()+6*60*60*1000});
      if(league===l&&compactNBA()&&events.some(e=>String(e.id)===eventId))render();
@@ -177,8 +177,8 @@
   const sig=JSON.stringify([compact,highlights,p,text(e),market,isFav(e),t.map(v=>[score(v),v.winner,v.team?.id,v.team?.logo,v.team?.displayName,v.records?.[0]?.summary])]);
   if(k?.sig===sig){k.data=e;return k.wrap}
   if(!k){
-   const wrap=el('article',null,'desk-item'),body=el('button',null,'gameButton'),fav=el('button',null,'favGame');
-   wrap.setAttribute('role','listitem');body.type=fav.type='button';body.setAttribute('aria-haspopup','dialog');
+   const wrap=el('article',null,'desk-item'),body=el('div',null,'gameButton'),fav=el('button',null,'favGame');
+   wrap.setAttribute('role','listitem');fav.type='button';
    fav.innerHTML='<svg class="ico" aria-hidden="true"><use href="#ic-star"/></svg>';
    wrap.append(body,fav);k={wrap,body,fav};nodes.set(String(e.id),k);
    body.onclick=()=>{if(league==='mlb'&&window.SilverBaseballGame)window.SilverBaseballGame.open('mlb',k.data,day,body);else window.ficha(league,k.data.id,k.data,day);};
@@ -190,7 +190,7 @@
   k.fav.setAttribute('aria-pressed',String(isFav(e)));
   k.fav.title=followed(e)?'Sigues a este equipo. Gestiona tus equipos en Explorar.':(isFav(e)?'Quitar de favoritos':'Añadir a favoritos');
   k.fav.setAttribute('aria-label',k.fav.title+' · '+title);
-  const cap=el('div',null,'desk-card-cap'),lab=el('span',text(e),'desk-status desk-'+p);
+  const cap=el('button',null,'desk-card-cap sap-open-game'),lab=el('span',text(e),'desk-status desk-'+p);cap.type='button';cap.setAttribute('aria-haspopup','dialog');cap.setAttribute('aria-label','Abrir partido: '+title+' · '+text(e));
   cap.append(lab);
   if(p==='final'||p==='live'){
    const a=score(t[0]),h=score(t[1]);
@@ -199,7 +199,7 @@
   const lines=el('div',null,'desk-lines');
   t.forEach((x,i)=>{
    const row=el('span',null,'desk-team'),abbr=x.team?.abbreviation||'–';
-   const logo=el('b',abbr,'desk-monogram'),name=el('span',teams[i],'desk-team-name');
+   const logo=el('b',abbr,'desk-monogram'),name=window.SilverAthleteProfile?.teamButton(league,{id:x.team?.id,name:x.team?.displayName,code:x.team?.abbreviation,logo:x.team?.logo},teams[i])||el('span',teams[i]);name.classList.add('desk-team-name');
    const record=(x.records||[]).find(v=>v.type==='total'||v.name==='overall')?.summary;
    if(record)name.append(el('small',record));if(p==='final'&&x.winner)name.classList.add('desk-nba-winner');
    row.append(logo,name,teamValue(p,x,i,market));
@@ -214,7 +214,7 @@
    const block=el('div',null,'desk-final-highlights');block.setAttribute('aria-label','Destacados del partido');
    for(const team of t){
     const h=highlights.find(x=>x.team===team.team?.abbreviation);if(!h)continue;
-    block.append(el('span',h.name+' ('+h.team+'): '+h.values.map((v,i)=>(v??'–')+' '+(h.labels||['PTS','REB','AST'])[i]).join(' · ')));
+    const row=el('span');row.append(window.SilverAthleteProfile?.button(league,{id:h.id,name:h.fullName||h.name,club:h.teamId,clubCode:h.team,source:'espn'},h.name)||el('span',h.name),document.createTextNode(' ('+h.team+'): '+h.values.map((v,i)=>(v??'–')+' '+(h.labels||['PTS','REB','AST'])[i]).join(' · ')));block.append(row);
    }
    if(block.children.length)k.body.append(block);
   }

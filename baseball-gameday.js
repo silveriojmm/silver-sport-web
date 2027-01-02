@@ -278,7 +278,8 @@
   if(!s||!Number.isInteger(x.person.id))return text;
   const btn=E('button',text,'bg-player-link');btn.type='button';btn.dataset.bgPlayer=key;
   btn.setAttribute('aria-label','Ver estadísticas de '+x.person.fullName);
-  btn.onclick=()=>{s.player={side:t.side,id:x.person.id,key,from,tab:'game'};render(s,true);body.querySelector('.bg-player-back')?.focus();};
+  const game=()=>{s.player={side:t.side,id:x.person.id,key,from,tab:'game'};render(s,true);body.querySelector('.bg-player-back')?.focus();};
+  btn.onclick=()=>{if(!window.SilverAthleteProfile?.open(s.league,{id:x.person.id,name:x.person.fullName,pos:x.position?.abbreviation,jersey:x.jerseyNumber,club:t.id,clubName:t.name,clubCode:t.code,game}))game();};
   return btn;
  }
  function addStatGroup(parent,title,source,keys){
