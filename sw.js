@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v31-ligas';
+const CACHE='silver-sport-github-webpush-v32-fav-toggle';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -53,7 +53,7 @@ const shell=[
   "silver.js?v=rutas-rd20261222",
   "nba-favorites.js?v=20270101",
   "nba-favorites.css?v=20270101",
-  "league-favorites.js?v=20270101",
+  "league-favorites.js?v=20270102-toggle",
   "league-favorites.css?v=20270101",
   "team-profile.js?v=20270101",
   "team-profile.css?v=20270101",

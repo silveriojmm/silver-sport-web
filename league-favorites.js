@@ -41,7 +41,7 @@
   canonicalTeam,
   isPlayer:(l,id)=>leagues.includes(l)&&players(l).some(x=>x.id===String(id)),
   toggleTeam,togglePlayer,
-  open(l){const ui=runtime[l]?.ui;if(ui){ui.details.hidden=false;ui.details.open=true;ui.details.scrollIntoView({block:'start',behavior:'smooth'});}},
+  open(l){const ui=runtime[l]?.ui;if(ui&&currentLeague()===l){ui.details.open=!ui.details.open;visiblePanels();}},
   teamButton(l,t){if(!leagues.includes(l)||!idOK(t?.id??t))return null;const id=canonicalTeam(l,t?.id??t,t?.abbreviation??t?.code);if(!teams(l).some(x=>String(x.id)===id))return null;
    const b=btn('',()=>{toggleTeam(l,id);update()});const update=()=>{const yes=api.isTeam(l,id);b.textContent=yes?'★ Equipo favorito':'☆ Seguir equipo';b.setAttribute('aria-pressed',String(yes))};b.className='nba-favorite-star';update();return b;},
   playerButton(l,p){if(!leagues.includes(l)||!idOK(p?.id)||!idOK(p?.club)||!teams(l).some(t=>String(t.id)===String(p.club)))return null;const b=btn('',()=>{togglePlayer(l,p);update()});const update=()=>{const yes=api.isPlayer(l,p.id);b.textContent=yes?'★ Jugador favorito':'☆ Seguir jugador';b.setAttribute('aria-pressed',String(yes))};b.className='nba-favorite-star';update();return b;}
@@ -72,7 +72,7 @@
  }
  function panel(l,host){
   const details=el('details',null,'nba-fav-panel league-favorites');details.id=l+'-favorites';details.hidden=true;
-  const summary=el('summary','★ Mis favoritos · '+l.toUpperCase());details.append(summary);
+  const summary=el('summary','Minimizar favoritos · '+l.toUpperCase()+' ▲');details.append(summary);
   const body=el('div',null,'league-fav-body'),selector=el('select'),rosterBox=el('div',null,'nba-fav-roster'),teamRows=el('div'),playerRows=el('div');
   selector.setAttribute('aria-label','Elegir equipo '+l.toUpperCase());selector.add(new Option('Elegir equipo',''));
   for(const t of teams(l).slice().sort((a,b)=>a.displayName.localeCompare(b.displayName)))selector.add(new Option(t.displayName,t.id));
@@ -94,11 +94,21 @@
   const perm=btn('Permitir avisos del dispositivo',async()=>{if(!('Notification'in window)){status.textContent='Avisos del dispositivo no disponibles.';return}try{status.textContent=await Notification.requestPermission()==='granted'?'Permiso concedido. Los datos solo se consultan con la web visible.':'Sin permiso del dispositivo. Se conservan avisos en pantalla.'}catch{status.textContent='No se pudo solicitar permiso.'}});
   const log=el('details'),history=el('ul',null,'nba-fav-history');log.append(el('summary','Historial de avisos'),history);
   body.append(el('p','Selecciona tu equipo; también puedes elegir jugadores de su plantilla.','notice'),selector,add,rosterBox,el('h3','Mis equipos'),teamRows,el('h3','Mis jugadores'),playerRows,el('h3','Avisos de '+l.toUpperCase()),el('p','Inicio/final y estadísticas finales confirmadas mientras Silver Sport esté visible. Los avisos con la app cerrada no están activados. Para un jugador que cambie de club, actualiza el favorito.','notice'),toggle,perm,status,log);
-  details.append(body);host.after(details);runtime[l].ui={details,teamRows,playerRows,toggle,status,history};refresh(l);
+  details.append(body);host.after(details);runtime[l].ui={details,teamRows,playerRows,toggle,status,history};details.addEventListener('toggle',visiblePanels);refresh(l);
  }
+ const currentLeague=()=>/^#(mlb|nhl|lidom)(?:-|$)/.exec(window.SilverRoute?.hash||location.hash)?.[1];
  function visiblePanels(){
-  const h=window.SilverRoute?.hash||location.hash, l=/^#(mlb|nhl|lidom)(?:-|$)/.exec(h)?.[1];
-  for(const x of leagues){const u=runtime[x].ui;if(u)u.details.hidden=l!==x}
+  const l=currentLeague();
+  for(const x of leagues){
+   const u=runtime[x].ui;if(!u)continue;
+   if(l!==x&&u.details.open)u.details.open=false;
+   u.details.hidden=l!==x||!u.details.open;
+  }
+  const local=document.querySelector('.lidom-fav-link');
+  const main=document.querySelector('.nba-score-favorites');
+  if(local){local.setAttribute('aria-controls','lidom-favorites');local.setAttribute('aria-expanded',String(l==='lidom'&&!!runtime.lidom.ui?.details.open));}
+  if(main&&['mlb','nhl'].includes(l)){main.setAttribute('aria-controls',l+'-favorites');main.setAttribute('aria-expanded',String(!!runtime[l].ui?.details.open));}
+  else if(main){main.removeAttribute('aria-controls');main.removeAttribute('aria-expanded');}
  }
  function notify(l,id,text){
   if(!active(l)||document.hidden)return;
