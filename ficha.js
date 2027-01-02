@@ -122,18 +122,20 @@ function nbaPlayerColumns(group){
  const pts=find('pts','points'),reb=find('reb','rebounds','totalrebounds'),ast=find('ast','assists');
  const fg=find('fg','fieldgoalsmadefieldgoalsattempted'),three=find('3pt','3p','threepointfieldgoalsmadethreepointfieldgoalsattempted');
  const order=[['PTS',pts],['REB',reb],['AST',ast]];
- const used=new Set([pts,reb,ast].filter(i=>i>=0));
- // Keep all original statistics, including the actual makes and attempts.
- const rest=labels.map((label,i)=>[i===fg?'TC':i===three?'3P':label,i]).filter(([,i])=>!used.has(i));
+ const used=new Set([pts,reb,ast,fg,three].filter(i=>i>=0));
+ const min=find('min','minutes');
+ if(min>=0)used.add(min);
+ // Makes/attempts appear immediately after the primary stats; rates follow minutes.
+ const rest=labels.map((label,i)=>[label,i]).filter(([,i])=>!used.has(i));
  const get=(stats,i)=>i>=0&&stats?.[i]!=null&&String(stats[i]).trim()!==''?stats[i]:'–';
- return {labels:['Jugador','Pos.','PTS','REB','AST','TC%','3P%',...rest.map(([label])=>label),'Participación'],
-  values:(stats,pos='–')=>[pos,...order.map(([,i])=>get(stats,i)),nbaShotPercent(get(stats,fg)),nbaShotPercent(get(stats,three)),...rest.map(([,i])=>get(stats,i))]};
+ return {labels:['Jugador','Pos.','PTS','REB','AST','TC','3P','MIN','TC%','3P%',...rest.map(([label])=>label),'Participación'],
+  values:(stats,pos='–')=>[pos,...order.map(([,i])=>get(stats,i)),get(stats,fg),get(stats,three),get(stats,min),nbaShotPercent(get(stats,fg)),nbaShotPercent(get(stats,three)),...rest.map(([,i])=>get(stats,i))]};
 }
 function table(labels,rows,onCourt,players,photoRows){
  if(!rows.length)return;
  const nbaStats=labels[1]==='Pos.'&&labels[2]==='PTS';
  const wrap=el('div',null,'statsWrap'+(active===1?' statsWrap-players':'')+(nbaStats?' ficha-nba-stats':'')),t=el('table');
- for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(nbaStats){if(j===1&&i){const code=String(v).replace(/\*$/,'');if(nbaPositions[code])cell.title=nbaPositions[code]+(String(v).endsWith('*')?' · posición orientativa según rotación publicada':'');}if(!i){const descriptions={'Pos.':'Posición del jugador','PTS':'Puntos','REB':'Rebotes','AST':'Asistencias','TC%':'Porcentaje de tiros de campo','3P%':'Porcentaje de triples','TC':'Tiros de campo anotados / intentados','3P':'Triples anotados / intentados'};if(descriptions[v])cell.title=descriptions[v];}if(j>=2&&j<=4)cell.classList.add('ficha-primary-stat');}if(i&&j===0&&players?.get(r)){
+ for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(nbaStats){if(j===1&&i){const code=String(v).replace(/\*$/,'');if(nbaPositions[code]){cell.title=nbaPositions[code]+(String(v).endsWith('*')?' · posición orientativa según rotación publicada':'');cell.setAttribute('aria-label',cell.title);}}if(!i){const descriptions={'Pos.':'Posición del jugador','PTS':'Puntos','REB':'Rebotes','AST':'Asistencias','TC%':'Porcentaje de tiros de campo','3P%':'Porcentaje de triples','TC':'Tiros de campo anotados / intentados','3P':'Triples anotados / intentados'};if(descriptions[v])cell.title=descriptions[v];}if(j>=2&&j<=4)cell.classList.add('ficha-primary-stat');}if(i&&j===0&&players?.get(r)){
  const p=players.get(r), button=el('button',v,'ficha-player-link');
  button.type='button';button.dataset.fichaPlayer=p.id;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Ver últimos partidos de '+v);
  button.onclick=()=>SilverPlayerHistory.open(p,sheet);if(photoRows?.column===0)nbaNamedRow(button,p.id,v);cell.replaceChildren(button);
@@ -276,7 +278,6 @@ const leaderStyle=el('style');leaderStyle.textContent=`
 #gameContent .ficha-nba-stats .ficha-nba-name{overflow-wrap:normal}
 #gameContent .ficha-nba-stats td.ficha-primary-stat{font-weight:750;color:var(--text,#f2f7ff)}
 #gameContent .ficha-nba-stats tr>:nth-child(5){border-right:1px solid var(--edge,#27394b)}
-#gameContent .ficha-nba-legend{font-size:.75rem;line-height:1.45;margin:.15rem 0 .65rem}
 @media(max-width:600px){
  #gameContent .ficha-nba-stats tr>:first-child{min-width:7rem;width:7rem;max-width:8rem}
  #gameContent .ficha-nba-stats th,#gameContent .ficha-nba-stats td{font-size:.78rem;padding:.38rem .36rem}
@@ -425,7 +426,7 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
    button.onclick=()=>{if(selectedNBAClub===key)return;selectedNBAClub=key;render();const replacement=body.querySelector('.ficha-team-switch button[aria-pressed="true"]');replacement?.focus({preventScroll:true});};
    switcher.append(button);
   }
-  body.append(switcher,el('p','PG base · SG escolta · SF alero · PF ala-pívot · C pívot. * Posición orientativa según rotación actual; G/F cuando solo hay posición general. TC%: tiros de campo · 3P%: triples. – Sin dato o intentos.','notice ficha-nba-legend'));
+  body.append(switcher);
  }
  for(const [key,t] of clubs){
   if(key!==selectedNBAClub)continue;

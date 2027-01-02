@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v28-posiciones';
+const CACHE='silver-sport-github-webpush-v29-tiros';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -35,7 +35,7 @@ const shell=[
   "adsterra-banners.css?v=rutas-rd20261222",
   "portafolio-enlace.css?v=2",
   "navigation-refinement.css?v=deportes-20261222-1",
-  "ficha.js?v=posiciones-20270101",
+  "ficha.js?v=tiros-20270101",
   "teams.js?v=51gh",
   "feed.js?v=51gh",
   "player-history.js?v=fichas-20261219",
