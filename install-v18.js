@@ -16,7 +16,12 @@
  close.href=skip.href;if(later)later.href=skip.href;
  document.body.append(dialog);
  const standalone=window.matchMedia('(display-mode: standalone)');
- const isStandalone=()=>standalone.matches||navigator.standalone===true;
+ // An installed APK/PWA must not propose installing the web again.
+ const androidAppRef=/^android-app:\/\/io\.github\.silveriojmm\.silversport(?:[.\/]|$)/i.test(document.referrer||'');
+ const nativeAndroid=/Android/i.test(navigator.userAgent)&&/(?:; wv\)|\bWebView\b)/i.test(navigator.userAgent)&&!/FBAN|FBAV|Instagram|WhatsApp|Messenger|TikTok|Bytedance/i.test(navigator.userAgent);
+ const isStandalone=()=>standalone.matches||navigator.standalone===true||androidAppRef||nativeAndroid||window.matchMedia('(display-mode: fullscreen)').matches;
+ const hideInstallInApp=()=>{const app=isStandalone(),row=button.closest('.footer-install-row');if(row)row.hidden=app;if(app){button.hidden=true;dialog.hidden=true;}};
+ hideInstallInApp();
  const seenKey='silver-install-offer-dismissed',installedKey='silver-installed-v2';
  const get=key=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
  const set=key=>{try{localStorage.setItem(key,'yes')}catch{}};
@@ -44,6 +49,7 @@
  function hideOffer(focus=true){dialog.hidden=true;if(focus)(restoreFocus?.isConnected?restoreFocus:button).focus({preventScroll:true});}
  function status(){
   button.hidden=isStandalone();
+  hideInstallInApp();
   const label=button.querySelector('span');
   label.textContent=installed&&!deferred?'App instalada':ios?'Añadir a Inicio':'Instalar app';
   button.setAttribute('aria-label',installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
