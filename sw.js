@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v29-tiros';
+const CACHE='silver-sport-github-webpush-v30-destacados';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -35,10 +35,10 @@ const shell=[
   "adsterra-banners.css?v=rutas-rd20261222",
   "portafolio-enlace.css?v=2",
   "navigation-refinement.css?v=deportes-20261222-1",
-  "ficha.js?v=tiros-20270101",
+  "ficha.js?v=destacados-20270101",
   "teams.js?v=51gh",
   "feed.js?v=51gh",
-  "player-history.js?v=fichas-20261219",
+  "player-history.js?v=favoritos-20270101",
   "line-controls.js?v=51gh",
   "analysis.js?v=rutas-rd20261222",
   "ticket-alerts.js?v=51gh",
@@ -46,11 +46,13 @@ const shell=[
   "portraits.js?v=51gh",
   "ticket.js?v=rutas-rd20261222",
   "baseball-gameday.js?v=rutas-rd20261222",
-  "matchdesk-v20.js?v=rutas-rd20261222",
+  "matchdesk-v20.js?v=destacados-20270101",
   "league-teams.js?v=51gh",
   "leagues.js?v=rutas-rd20261222",
   "install-v18.js?v=instalar-rd1",
   "silver.js?v=rutas-rd20261222",
+  "nba-favorites.js?v=20270101",
+  "nba-favorites.css?v=20270101",
   "standings.js?v=rutas-rd20261222",
   "ranking.js?v=rutas-rd20261222",
   "pronostico-acierto.js?v=20261219",
@@ -97,7 +99,7 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  const incoming=event.notification.data?.route;
- const hash=typeof incoming==='string'&&/^(?:\/|\/silver-sport-web\/)#(mi-boleto|mlb-boleto|nhl-boleto)$/.test(incoming)?incoming.slice(incoming.indexOf('#')):'#mi-boleto';
+ const hash=typeof incoming==='string'&&/^(?:\/|\/silver-sport-web\/)#(mi-boleto|mlb-boleto|nhl-boleto|explorar)$/.test(incoming)?incoming.slice(incoming.indexOf('#')):'#mi-boleto';
  const target=new URL(at(hash),self.location.origin).href;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});

@@ -1,0 +1,11 @@
+.nba-fav-panel{display:grid;gap:.65rem;margin-top:1.15rem;padding-top:1rem;border-top:1px solid rgba(144,165,200,.32)}
+.nba-fav-panel[hidden],.nba-fav-toast[hidden]{display:none!important}
+.nba-fav-panel h3,.nba-fav-panel p{margin:0}
+.nba-fav-panel select{max-width:100%;min-width:0;width:100%}
+.nba-fav-roster,.nba-fav-row{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.nba-fav-row{padding:.5rem 0;border-bottom:1px solid rgba(144,165,200,.2)}
+.nba-fav-row span{flex:1;min-width:10rem;overflow-wrap:anywhere}
+.nba-fav-panel button,.nba-favorite-star{min-height:42px}
+.nba-fav-panel button[aria-pressed=true],.nba-favorite-star[aria-pressed=true]{background:#a32930;color:#fff;border-color:#a32930}
+.nba-fav-history{padding-inline-start:1.2rem;line-height:1.5}
+.nba-fav-toast{position:fixed;z-index:1900;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));width:min(90vw,40rem);padding:1rem;border:1px solid #8e9aaa;border-radius:12px;background:#152438;color:#fff;box-shadow:0 5px 22px #0008;pointer-events:none;font-weight:600}

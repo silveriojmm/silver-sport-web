@@ -42,6 +42,7 @@ const SilverPlayerHistory=(()=>{
   name.id='playerHistoryName';
   const titleRow=el('div',null,'playerHeroTitle');titleRow.append(name);if(teamLogo)profile.append(teamLogo);
   profile.append(el('span','PERFIL DEL JUGADOR','eyebrow'),titleRow,el('p',[p.clubName,/^\d{1,2}$/.test(p.jersey)?'#'+p.jersey:null,p.position].filter(Boolean).join(' · ')));
+  const follow=window.SilverNBAFavorites?.playerButton(p);if(follow)profile.append(follow);
   header.append(poster,profile);inner.append(header);
   const content=el('section');inner.append(content);sheet.replaceChildren(inner);sheet.showModal();sheet.scrollTop=0;
   close.focus({preventScroll:true});
