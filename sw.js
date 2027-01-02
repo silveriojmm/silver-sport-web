@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v37-apk-install';
+const CACHE='silver-sport-github-webpush-v38-apk-download';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -49,7 +49,7 @@ const shell=[
   "matchdesk-v20.js?v=perfiles-20270102",
   "league-teams.js?v=51gh",
   "leagues.js?v=rutas-rd20261222",
-  "install-v18.js?v=apk-20270102",
+  "install-v18.js?v=descarga-apk-20270102",
   "silver.js?v=rutas-rd20261222",
   "nba-favorites.js?v=perfiles-20270102",
   "nba-favorites.css?v=20270101",

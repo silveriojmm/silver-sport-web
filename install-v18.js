@@ -29,6 +29,16 @@
  const ua=navigator.userAgent;
  const inApp=/(?:; wv\)|\bWebView\b|FBAN|FBAV|Instagram|WhatsApp|Messenger|TikTok|Bytedance)/i.test(ua);
  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ // Android/desktop download the verified APK; iOS retains Safari installation.
+ const apkMode=!ios;
+ const apkFilename='SILVER-SPORT-AVISOS-1.0.0.apk';
+ const apkUrl=new URL(apkFilename,root).href;
+ function downloadApk(){
+  if(isStandalone()||!apkMode)return;
+  const link=document.createElement('a');
+  link.href=apkUrl;link.download=apkFilename;link.hidden=true;
+  document.body.append(link);link.click();link.remove();
+ }
  const iosNeedsSafari=ios&&(inApp||!/Safari\//i.test(ua)||/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
  function showIosSteps(){
   title.textContent='Instala Silver Sport en iPhone o iPad';
@@ -51,13 +61,14 @@
   button.hidden=isStandalone();
   hideInstallInApp();
   const label=button.querySelector('span');
-  label.textContent=installed&&!deferred?'App instalada':ios?'Añadir a Inicio':'Instalar app';
-  button.setAttribute('aria-label',installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
+  label.textContent=apkMode?'Descargar APK':installed&&!deferred?'App instalada':'Añadir a Inicio';
+  button.setAttribute('aria-label',apkMode?'Descargar Silver Sport para Android':installed&&!deferred?'Silver Sport instalada':'Instalar aplicación Silver Sport');
+  if(apkMode)button.removeAttribute('aria-haspopup');
   if(opened()&&(installed||isStandalone()))hideOffer(false);
  }
  function remember(){installed=true;deferred=null;set(installedKey);status();}
  function openOffer(){
-  if(isStandalone()||opened())return;
+  if(isStandalone()||opened()||apkMode)return;
   guide.textContent=installed&&!deferred?'Silver Sport ya está instalada. Puedes abrirla desde el icono de tu dispositivo.':(deferred?'Abre Silver Sport desde el icono de tu dispositivo.':guidance());
   help.hidden=true;title.textContent='Instala Silver Sport';
   const manualIOS=ios&&!deferred&&!installed;
@@ -98,11 +109,11 @@
   if(e.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){e.preventDefault();last.focus();}
   else if(!e.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){e.preventDefault();first.focus();}
  },true);
- button.addEventListener('click',()=>{if(deferred&&!installed)void offerInstall();else openOffer();});
+ button.addEventListener('click',()=>{if(isStandalone())return;if(apkMode){downloadApk();return;}if(deferred&&!installed)void offerInstall();else openOffer();});
  go.addEventListener('click',offerInstall);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(installUrl);copy.textContent='Enlace copiado';}catch{guide.textContent=installUrl;}});
  window.addEventListener('beforeinstallprompt',event=>{
-  event.preventDefault();deferred=event;installed=false;status();
+  event.preventDefault();if(apkMode||isStandalone())return;deferred=event;installed=false;status();
   if(opened()){go.hidden=false;go.textContent='Instalar aplicación';guide.textContent='Abre Silver Sport desde el icono de tu dispositivo.';copy.hidden=true;}
  });
  window.addEventListener('appinstalled',()=>{remember();window.dispatchEvent(new Event('silver:installed'));});
@@ -111,7 +122,7 @@
  if(isStandalone())remember();
  navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.some(a=>a.platform==='webapp'&&a.url&&new URL(a.url,root).href===new URL('manifest.webmanifest',root).href))remember();}).catch(()=>{});
  status();
- setTimeout(()=>{if(!seen&&!installed&&!isStandalone())openOffer();},700);
+ setTimeout(()=>{if(!apkMode&&!seen&&!installed&&!isStandalone())openOffer();},700);
  if(!preview&&'serviceWorker' in navigator){
   button.dataset.worker='starting';
   navigator.serviceWorker.register(new URL('sw.js',root),{updateViaCache:'none'}).then(reg=>{
