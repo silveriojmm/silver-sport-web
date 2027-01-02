@@ -4,12 +4,12 @@ const sport={nba:'basketball/nba',mlb:'baseball/mlb',nhl:'hockey/nhl'};
 const sheet=el('dialog',null,'gameSheet');sheet.setAttribute('aria-label','Ficha técnica del partido');document.body.append(sheet);
 sheet.innerHTML='<div class="gameInner"><div class="gameTop"><button id="backGame">Volver</button><strong>SILVER <b>SPORT</b></strong><button id="reloadGame">Actualizar</button></div><div id="gameHead"></div><nav id="gameTabs"></nav><section id="gameContent"></section></div>';
 const $=id=>document.getElementById(id),head=$('gameHead'),tabs=$('gameTabs'),body=$('gameContent');
-let token=0,timer,active=0,load,game,prior,cancelLoad;
+let token=0,timer,active=0,load,game,prior,cancelLoad,selectedNBAClub="";
 const canPoll=()=>document.visibilityState==='visible'&&navigator.onLine!==false;
 function close(){if(history.state?.ssGame)history.back();else sheet.close()}
 $('backGame').onclick=close;sheet.oncancel=e=>{e.preventDefault();close()};sheet.onclose=()=>{document.dispatchEvent(new Event('silver-media-ready'));token++;clearTimeout(timer);cancelLoad?.();load=null;document.body.classList.remove('showGame')};
 window.addEventListener('popstate',()=>{if(sheet.open&&!history.state?.ssGame)sheet.close()});
-function show(){if(!sheet.open){history.pushState({...history.state,ssGame:true},'',location.href);sheet.showModal();document.body.classList.add('showGame')}sheet.scrollTop=0;active=0;clearTimeout(timer);token++;cancelLoad?.();load=null;prior=null}
+function show(){if(!sheet.open){history.pushState({...history.state,ssGame:true},'',location.href);sheet.showModal();document.body.classList.add('showGame')}sheet.scrollTop=0;active=0;selectedNBAClub="";clearTimeout(timer);token++;cancelLoad?.();load=null;prior=null}
 const translate=t=>({Points:'Puntos',Rebounds:'Rebotes',Assists:'Asistencias',Blocks:'Tapones',Steals:'Robos',Turnovers:'Pérdidas',Hits:'Hits',Goals:'Goles',Runs:'Carreras',Strikeouts:'Ponches',Saves:'Salvadas'})[t]||t;const value=x=>x?.displayValue??x?.value??x??'–',name=x=>x?.team?.shortDisplayName||x?.team?.displayName||x?.team?.abbreviation||'Equipo';
 function nbaHeadshot(id,label){
  const face=el('span',String(label||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase(),'ficha-nba-face');
@@ -25,10 +25,39 @@ function nbaNamedRow(node,id,name){
  node.classList.add('ficha-nba-player');
  node.replaceChildren(nbaHeadshot(id,name),el('span',name,'ficha-nba-name'));
 }
+const nbaPositions={PG:'Base',SG:'Escolta',SF:'Alero',PF:'Ala-pívot',C:'Pívot',G:'Base / escolta',F:'Alero / ala-pívot','G-F':'Exterior / alero','F-G':'Alero / exterior','F-C':'Ala-pívot / pívot','C-F':'Pívot / ala-pívot'};
+function nbaPosition(a){
+ const pos=a?.athlete?.position;
+ const code=String(pos?.abbreviation||'').trim().toUpperCase();
+ return code&&/^[A-Z-]{1,5}$/.test(code)?code:'–';
+}
+function nbaShotPercent(raw){
+ // The NBA feed reports made-attempted. No attempts do not equal 0%.
+ const m=String(raw??'').trim().match(/^(\d+)\s*[-–/]\s*(\d+)$/);
+ if(!m)return '–';
+ const made=Number(m[1]),attempts=Number(m[2]);
+ return attempts>0&&made<=attempts?(100*made/attempts).toFixed(1)+'%':'–';
+}
+function nbaPlayerColumns(group){
+ const raw=group?.labels?.length?group.labels:group?.names?.length?group.names:group?.keys||[];
+ const labels=raw.map(String),keys=group?.keys||[];
+ const norm=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const find=(...aliases)=>labels.findIndex((label,i)=>[norm(label),norm(keys[i])].some(v=>aliases.includes(v)));
+ const pts=find('pts','points'),reb=find('reb','rebounds','totalrebounds'),ast=find('ast','assists');
+ const fg=find('fg','fieldgoalsmadefieldgoalsattempted'),three=find('3pt','3p','threepointfieldgoalsmadethreepointfieldgoalsattempted');
+ const order=[['PTS',pts],['REB',reb],['AST',ast]];
+ const used=new Set([pts,reb,ast].filter(i=>i>=0));
+ // Keep all original statistics, including the actual makes and attempts.
+ const rest=labels.map((label,i)=>[i===fg?'TC':i===three?'3P':label,i]).filter(([,i])=>!used.has(i));
+ const get=(stats,i)=>i>=0&&stats?.[i]!=null&&String(stats[i]).trim()!==''?stats[i]:'–';
+ return {labels:['Jugador','Pos.','PTS','REB','AST','TC%','3P%',...rest.map(([label])=>label),'Participación'],
+  values:(stats,pos='–')=>[pos,...order.map(([,i])=>get(stats,i)),nbaShotPercent(get(stats,fg)),nbaShotPercent(get(stats,three)),...rest.map(([,i])=>get(stats,i))]};
+}
 function table(labels,rows,onCourt,players,photoRows){
  if(!rows.length)return;
- const wrap=el('div',null,'statsWrap'+(active===1?' statsWrap-players':'')),t=el('table');
- for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(i&&j===0&&players?.get(r)){
+ const nbaStats=labels[1]==='Pos.'&&labels[2]==='PTS';
+ const wrap=el('div',null,'statsWrap'+(active===1?' statsWrap-players':'')+(nbaStats?' ficha-nba-stats':'')),t=el('table');
+ for(const [i,r] of [labels,...rows].entries()){const tr=el('tr');r.forEach((v,j)=>{const cell=el(i&&j?'td':'th',v??'–');if(nbaStats){if(j===1&&i&&nbaPositions[v])cell.title=nbaPositions[v];if(!i){const descriptions={'Pos.':'Posición del jugador','PTS':'Puntos','REB':'Rebotes','AST':'Asistencias','TC%':'Porcentaje de tiros de campo','3P%':'Porcentaje de triples','TC':'Tiros de campo anotados / intentados','3P':'Triples anotados / intentados'};if(descriptions[v])cell.title=descriptions[v];}if(j>=2&&j<=4)cell.classList.add('ficha-primary-stat');}if(i&&j===0&&players?.get(r)){
  const p=players.get(r), button=el('button',v,'ficha-player-link');
  button.type='button';button.dataset.fichaPlayer=p.id;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Ver últimos partidos de '+v);
  button.onclick=()=>SilverPlayerHistory.open(p,sheet);if(photoRows?.column===0)nbaNamedRow(button,p.id,v);cell.replaceChildren(button);
@@ -159,6 +188,24 @@ function gameLeaders(league,data,teams,seed,pre){
  return section;
 }
 const leaderStyle=el('style');leaderStyle.textContent=`
+#gameContent .ficha-team-switch{position:sticky;top:3.6rem;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;padding:.55rem 0;background:var(--bg,#0c1624)}
+#gameContent .ficha-team-switch button{display:flex;align-items:center;justify-content:center;gap:.35rem;min-width:0;min-height:44px;padding:.45rem .35rem;border:1px solid var(--edge,#30445a);border-radius:9px;background:#111e31;color:var(--text,#eef6ff);font-size:.88rem;font-weight:700;line-height:1.15}
+#gameContent .ficha-team-switch button img{width:28px;height:28px;object-fit:contain;flex:none}
+#gameContent .ficha-team-switch button[aria-pressed="true"]{border-color:var(--cyan,#64e6e8);background:#1c3c4d;color:var(--cyan,#64e6e8)}
+#gameContent .ficha-team-switch button:focus-visible{outline:2px solid var(--cyan,#64e6e8);outline-offset:2px}
+#gameContent .ficha-nba-stats tr>:first-child{position:sticky;left:0;z-index:1;min-width:9rem;width:9rem;max-width:10rem;background:#111e31}
+#gameContent .ficha-nba-stats tr:first-child>:first-child{z-index:2}
+#gameContent .ficha-nba-stats th,#gameContent .ficha-nba-stats td{white-space:nowrap;padding:.45rem .48rem;text-align:center;font-variant-numeric:tabular-nums}
+#gameContent .ficha-nba-stats tr>:first-child{text-align:left;white-space:normal}
+#gameContent .ficha-nba-stats .ficha-nba-name{overflow-wrap:normal}
+#gameContent .ficha-nba-stats td.ficha-primary-stat{font-weight:750;color:var(--text,#f2f7ff)}
+#gameContent .ficha-nba-stats tr>:nth-child(5){border-right:1px solid var(--edge,#27394b)}
+#gameContent .ficha-nba-legend{font-size:.75rem;line-height:1.45;margin:.15rem 0 .65rem}
+@media(max-width:600px){
+ #gameContent .ficha-nba-stats tr>:first-child{min-width:7rem;width:7rem;max-width:8rem}
+ #gameContent .ficha-nba-stats th,#gameContent .ficha-nba-stats td{font-size:.78rem;padding:.38rem .36rem}
+ #gameContent .ficha-nba-stats .ficha-nba-player{gap:.3rem}
+}
 #gameContent .ficha-game-leaders{margin:1.25rem 0;padding:.85rem;border:1px solid var(--edge,#27394b);border-radius:16px;background:var(--card,#101a25);color:var(--text,#f2f7ff)}
 #gameContent .ficha-leader-title{margin:0 0 .8rem;font-size:1.13rem;letter-spacing:-.015em}
 #gameContent .ficha-leader-note{margin:-.45rem 0 .7rem;font-size:.8rem;color:var(--muted,#a9bfd1)}
@@ -290,15 +337,30 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
  }else{
  const clubs=new Map(), courtReady=nbaCourtReady(st,box)&&!note.startsWith('Sin actualización');
  for(const t of [...teams,...(d.injuries||[]),...(box.players||[])]){const key=teamKey(t);if(key)clubs.set(key,t)}
+ if(clubs.size){
+  if(!clubs.has(selectedNBAClub))selectedNBAClub=clubs.keys().next().value;
+  const switcher=el('nav',null,'ficha-team-switch');switcher.setAttribute('aria-label','Seleccionar equipo');
+  for(const [key,t] of clubs){
+   const button=el('button');button.type='button';button.dataset.fichaClub=key;
+   button.setAttribute('aria-pressed',String(key===selectedNBAClub));
+   button.setAttribute('aria-label','Ver jugadores de '+name(t));
+   const logo=teamMark('nba',t,seed);if(logo)button.append(logo);
+   button.append(el('span',t.team?.abbreviation||name(t)));
+   button.onclick=()=>{if(selectedNBAClub===key)return;selectedNBAClub=key;render();const replacement=body.querySelector('.ficha-team-switch button[aria-pressed="true"]');replacement?.focus({preventScroll:true});};
+   switcher.append(button);
+  }
+  body.append(switcher,el('p','Pos.: G base/escolta · F alero/ala-pívot · C pívot. TC%: tiros de campo · 3P%: triples. – Sin dato o sin intentos. Desliza hacia los lados para ver más estadísticas.','notice ficha-nba-legend'));
+ }
  for(const [key,t] of clubs){
+  if(key!==selectedNBAClub)continue;
   const g=box.players?.find(x=>teamKey(x)===key)?.statistics?.find(x=>x.athletes?.length),entries=g?.athletes||[];
   const injuryGroup=d.injuries?.find(x=>teamKey(x)===key);
   const absences=nbaAvailability(entries,injuryGroup,final);
   const metadata=player=>{const id=String(player?.athlete?.id||'');return !d.sim&&/^\d+$/.test(id)?{id,name:personName(player),club:key,clubName:name(t),clubCode:t.team?.abbreviation,clubLogo:t.team?.logo||t.team?.logos?.[0]?.href,jersey:String(player.athlete?.jersey??''),position:player.athlete?.position?.abbreviation||'',exclude:final?'':String(eventId||c.id||d.header?.id||'')}:null;};
   section(name(t),t);
-  const labels=['Jugador',...(g?.labels||g?.names||g?.keys||[]),'Participación'];
+  const columns=nbaPlayerColumns(g),labels=columns.labels;
   const band=txt=>body.append(el('h4',txt,'lineup-band'));
-  const row=x=>[personName(x),...Array.from({length:labels.length-2},(_,j)=>x.stats?.[j]),(!final&&(x.didNotPlay||!x.stats?.length))?(live?'Aún no entra':'Por iniciar'):'–'];
+  const row=x=>[personName(x),...columns.values(x.didNotPlay?[]:x.stats,nbaPosition(x)),(!final&&(x.didNotPlay||!x.stats?.length))?(live?'Aún no entra':'Por iniciar'):'–'];
   const activePlayers=entries.filter(x=>!absences.has(personKey(x)));
   for(const [title,filter] of [['Titulares',x=>x.starter===true],['Suplentes',x=>x.starter===false],['Rol no confirmado',x=>typeof x.starter!=='boolean']]){
    const group=activePlayers.filter(filter);
@@ -309,11 +371,12 @@ function draw(l,d,seed={},note='',eventId='',selectedDate=''){
     table(labels,rows,new Set(rows.filter((_,i)=>courtReady&&group[i].active===true&&!group[i].didNotPlay)),new Map(rows.map((r,i)=>[r,metadata(group[i])])),{column:0});
    }else body.append(el('p','Sin datos confirmados.','notice'));
   }
-  if(g?.totals?.length)table(labels,[['Total del equipo',...g.totals,'–']]);
+  if(g?.totals?.length)table(labels,[['Total del equipo',...columns.values(g.totals),'–']]);
   band('Ausencias');
   if(absences.size){
    const refs=new Map([...(injuryGroup?.injuries||[]),...entries].map(x=>[personKey(x),x]));
-   table(['Jugador','Estado','Motivo reportado'],[...absences.values()],null,new Map([...absences].map(([id,r])=>[r,metadata(refs.get(id))])),{column:0});
+   const missing=[...absences].map(([id,r])=>[id,[r[0],nbaPosition(refs.get(id)),...r.slice(1)]]);
+   table(['Jugador','Pos.','Estado','Motivo reportado'],missing.map(([,r])=>r),null,new Map(missing.map(([id,r])=>[r,metadata(refs.get(id))])),{column:0});
   }
   else body.append(el('p','Sin ausencias confirmadas en este corte.','notice'));
  }
