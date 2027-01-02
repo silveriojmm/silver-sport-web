@@ -76,3 +76,9 @@
  .leader-first .leader-mark{font-size:1rem!important}
  .leader-band-title{font-size:1.03rem}
 }
+
+/* Team identity is separate from the player portrait. */
+.leader-team-name{display:inline-flex;align-items:center;gap:.28rem;min-width:0;line-height:1.2}
+.leader-team-name.sap-name-link{font-size:.74rem!important;font-weight:600!important;color:#a8bbcd!important;display:inline-flex;align-items:center;text-decoration:none!important}
+.leader-club-badge{width:19px;height:19px;object-fit:contain;flex:0 0 19px;display:block}
+@media(max-width:480px){.leader-team-name.sap-name-link{font-size:.7rem!important}.leader-club-badge{width:17px;height:17px;flex-basis:17px}}

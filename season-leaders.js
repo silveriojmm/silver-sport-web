@@ -49,11 +49,6 @@
  function playerCell(name,photo,alternate,teamLogo,teamName,meta,l){
   const cell=node('td',''),label=node('span',''),identity=node('span',''),portrait=node('span',name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
   label.className='leader-player';portrait.className='leader-avatar';portrait.setAttribute('aria-hidden','true');
-  if(teamLogo){
-   const logo=node('img','');logo.alt='';logo.width=35;logo.height=35;logo.className='leader-team-logo';logo.loading='lazy';logo.decoding='async';
-   logo.addEventListener('error',()=>logo.remove(),{once:true});
-   portrait.title='Logo de '+teamName;portrait.append(logo);logo.src=teamLogo;
-  }
   const request=(url,second)=>{
    if(!url){if(second)request(second,'');return;}
    const image=node('img','');image.alt='';image.width=35;image.height=35;image.className='leader-photo-loading';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
@@ -62,14 +57,16 @@
    image.addEventListener('error',fail,{once:true});portrait.append(image);image.src=url;
   };
   request(photo,alternate);
-  const playerName=window.SilverAthleteProfile?.button(l,meta||{},name)||node('span',name),team=meta?.club?window.SilverAthleteProfile?.teamButton(l,{id:meta.club,name:teamName,code:meta.clubCode},teamName)||node('span',teamName):node('span',teamName||'–');
+  const playerName=window.SilverAthleteProfile?.button(l,meta||{},name)||node('span',name),team=meta?.club?window.SilverAthleteProfile?.teamButton(l,{id:meta.club,name:meta.clubName||teamName,code:meta.clubCode,logo:teamLogo},teamName)||node('span',teamName):node('span',teamName||'–');
   identity.className='leader-identity';playerName.classList.add('leader-name');team.classList.add('leader-team-name');
+  if(teamLogo){const badge=node('img','');badge.alt='';badge.width=19;badge.height=19;badge.className='leader-club-badge';badge.loading='lazy';badge.decoding='async';badge.addEventListener('error',()=>badge.remove(),{once:true});badge.src=teamLogo;team.prepend(badge);}
+
   identity.append(playerName,team);label.append(portrait,identity);cell.append(label);return cell;
  }
  function baseball(data,stat,y,l){
   const category=data.leagueLeaders?.find(x=>x.season==String(y)&&x.leaderCategory===stat);
   const players=(category?.leaders||[]).filter(x=>x.person?.fullName&&number(x.value)&&(l!=='lidom'||String(x.league?.id)==='131'));
-  return {season:l==='lidom'?y+'–'+String(y+1).slice(-2):String(y),rows:players.slice(0,20).map(x=>[safe(x.rank),safe(x.person.fullName),safe(x.team?.name||'–'),safe(x.value),ballPhoto(x.person.id,l),'',l==='lidom'?lidomLogo(x.team?.id):'',{id:x.person.id,name:x.person.fullName,club:x.team?.id,clubName:x.team?.name}])}
+  return {season:l==='lidom'?y+'–'+String(y+1).slice(-2):String(y),rows:players.slice(0,20).map(x=>[safe(x.rank),safe(x.person.fullName),safe(x.team?.name||'–'),safe(x.value),ballPhoto(x.person.id,l),'',l==='lidom'?lidomLogo(x.team?.id):/^\d{2,4}$/.test(String(x.team?.id||''))?'https://www.mlbstatic.com/team-logos/'+x.team.id+'.svg':'',{id:x.person.id,name:x.person.fullName,club:x.team?.id,clubName:x.team?.name}])}
  }
  function espn(data,code){
   const [group,stat]=code.split('.'),index=data.categories?.find(c=>c.name===group)?.names?.indexOf(stat)??-1;
@@ -79,10 +76,11 @@
    const a=x.athlete,g=x.categories?.find(c=>c.name===group),v=g?.values?.[index],rank=g?.ranks?.[index];
    if(!a?.displayName||!number(v)||used.has(a.id))continue;
    used.add(a.id);
-   const value=g.totals?.[index];rows.push([safe(number(rank)&&+rank>0?rank:rows.length+1),safe(a.displayName),safe(a.teamShortName||a.teamName||'–'),safe(number(value)?value:v),+v,espnPhoto(a),{id:a.id,name:a.displayName,club:a.teamId||a.team?.id,clubName:a.teamName,clubCode:a.teamAbbreviation,source:'espn'}]);
+   const value=g.totals?.[index],current=a.teams?.find(t=>String(t.id)===String(a.teamId))||a.team,logos=a.teamLogos||current?.logos||[],logo=logos.find(x=>x.rel?.includes('default')&&/^https:\/\/a\.espncdn\.com\/i\/teamlogos\//.test(x.href))?.href||logos.find(x=>/^https:\/\/a\.espncdn\.com\/i\/teamlogos\//.test(x.href))?.href||'';
+   rows.push([safe(number(rank)&&+rank>0?rank:rows.length+1),safe(a.displayName),safe(a.teamShortName||a.teamName||'–'),safe(number(value)?value:v),+v,espnPhoto(a),{id:a.id,name:a.displayName,club:a.teamId||current?.id,clubName:current?.displayName||a.teamName,clubCode:current?.abbreviation||a.teamShortName||a.teamAbbreviation,source:'espn'},logo]);
   }
   rows.sort((a,b)=>b[4]-a[4]);
-  return {season:safe(data.requestedSeason?.displayName||data.currentSeason?.displayName||''),rows:rows.slice(0,20).map(([rank,name,team,value,,photo,meta])=>[rank,name,team,value,photo,'','',meta])}
+  return {season:safe(data.requestedSeason?.displayName||data.currentSeason?.displayName||''),rows:rows.slice(0,20).map(([rank,name,team,value,,photo,meta,logo])=>[rank,name,team,value,photo,'',logo,meta])}
  }
  async function fetchBoard(league,group,stat,refresh){
   const y=year(league),baseballLeague=league==='lidom'||league==='mlb';

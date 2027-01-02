@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v35-leader-names';
+const CACHE='silver-sport-github-webpush-v36-leader-logos';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -26,7 +26,7 @@ const shell=[
   "silver.css?v=rutas-rd20261222",
   "court.css?v=51gh",
   "sports-extra.css?v=ligas-20270101",
-  "season-leaders.css?v=61gh",
+  "season-leaders.css?v=escudos-20270102",
   "multimedia.css?v=rutas-rd20261222",
   "nba-resumenes.js?v=resumenes-20261221-rd2",
   "multimedia.js?v=rutas-rd20261222",
@@ -66,7 +66,7 @@ const shell=[
   "pages.js?v=seo-20261226",
   "analysis-chat.js?v=rutas-rd20261222",
   "sports-extra.js?v=perfiles-20270102",
-  "season-leaders.js?v=perfiles-20270102",
+  "season-leaders.js?v=escudos-20270102",
   "adsterra-banners.js?v=rutas-rd20261222"
 ].map(at);
 const paths=new Set(shell.map(x=>new URL(x,self.location.origin).pathname));
