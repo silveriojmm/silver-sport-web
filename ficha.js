@@ -264,7 +264,7 @@ function gameLeaders(league,data,teams,seed,pre){
   const pair=el('div',null,'ficha-leader-pair');
   clubs.forEach((club,i)=>{const cell=el('div',null,'ficha-leader-cell');cell.setAttribute('aria-label',name(club.team));const entries=category.byClub.get(i)||[];
    if(!entries.length)cell.append(el('span','Sin registro disponible','ficha-leader-missing'));
-   for(const entry of entries){const athlete=entry.athlete,label=athlete.displayName||athlete.fullName,player=el('div',null,'ficha-leader-player');player.append(leaderFace(league,athlete,label),window.SilverAthleteProfile?.button(league,{...athlete,name:label,club:teamKey(club.team),clubName:name(club.team),source:'espn'},label)||el('span',label,'ficha-leader-name'),el('strong',leaderValue(entry),'ficha-leader-value'));cell.append(player)}
+   for(const entry of entries){const athlete=entry.athlete,label=athlete.displayName||athlete.fullName,player=el('div',null,'ficha-leader-player');const playerName=window.SilverAthleteProfile?.button(league,{...athlete,name:label,club:teamKey(club.team),clubName:name(club.team),source:'espn'},label)||el('span',label);playerName.classList.add('ficha-leader-name');player.append(leaderFace(league,athlete,label),playerName,el('strong',leaderValue(entry),'ficha-leader-value'));cell.append(player)}
    pair.append(cell)});block.append(pair);section.append(block);
  }
  return section;
@@ -305,10 +305,10 @@ const leaderStyle=el('style');leaderStyle.textContent=`
 #gameContent .ficha-leader-portrait{position:relative;display:grid;place-items:center;overflow:hidden;background:#20344a;color:#cddce9;width:44px;height:44px;border-radius:50%;font-size:.75rem;font-weight:800;flex:none}
 #gameContent .ficha-leader-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#20344a}
 #gameContent .ficha-leader-portrait img[hidden]{display:none}
-#gameContent .ficha-leader-name{font-size:.86rem;font-weight:700;overflow-wrap:anywhere}
+#gameContent .ficha-leader-name{grid-column:2;grid-row:1;min-width:0;font-size:.86rem;font-weight:700;overflow-wrap:break-word;word-break:normal;white-space:normal;line-height:1.25}#gameContent .ficha-leader-name.sap-name-link{font-size:.86rem!important;overflow-wrap:break-word!important;word-break:normal!important;text-decoration:none!important}
 #gameContent .ficha-leader-value{font-size:clamp(1.05rem,2.3vw,1.5rem);font-variant-numeric:tabular-nums;font-weight:850;color:var(--cyan,#66f1ee);overflow-wrap:anywhere;text-align:end}
 #gameContent .ficha-leader-missing{font-size:.76rem;color:var(--muted,#a9bfd1);text-align:center;padding:.45rem 0}
-@media(max-width:560px){#gameContent .ficha-game-leaders{padding:.55rem}#gameContent .ficha-leader-team .ficha-team-logo{width:30px;height:30px}#gameContent .ficha-leader-team-name strong{font-size:.76rem}#gameContent .ficha-leader-cell{padding:.48rem}#gameContent .ficha-leader-player{grid-template-columns:38px minmax(0,1fr);gap:.35rem;text-align:center}#gameContent .ficha-leader-portrait{width:38px;height:38px}#gameContent .ficha-leader-value{text-align:center;grid-row:1;grid-column:2}#gameContent .ficha-leader-name{grid-row:2;grid-column:1/-1;font-size:.81rem;min-height:1.9em;display:grid;align-content:center}}
+@media(max-width:560px){#gameContent .ficha-game-leaders{padding:.55rem}#gameContent .ficha-leader-team .ficha-team-logo{width:30px;height:30px}#gameContent .ficha-leader-team-name strong{font-size:.76rem}#gameContent .ficha-leader-cell{padding:.48rem}#gameContent .ficha-leader-player{grid-template-columns:38px minmax(0,1fr);gap:.35rem;text-align:center}#gameContent .ficha-leader-portrait{width:38px;height:38px}#gameContent .ficha-leader-value{text-align:center;grid-row:1;grid-column:2}#gameContent .ficha-leader-name{grid-row:2;grid-column:1/-1;width:100%;font-size:.81rem;min-height:1.4em;display:grid;align-content:center;justify-items:center;text-align:center}#gameContent .ficha-leader-name.sap-name-link{font-size:.81rem!important;text-align:center!important}}
 `;document.head.append(leaderStyle);
 // A reproducible per-team highlight: sum of the five visible box-score
 // categories. The source values are never filled in with invented zeroes.
