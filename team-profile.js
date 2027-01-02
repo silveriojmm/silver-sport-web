@@ -29,13 +29,14 @@ function mountTeamPickers(){
  if(!score||!lidom||!form)return;
  const build=()=>{const wrap=n('div',null,'stp-picker');const pick=n('select');pick.setAttribute('aria-label','Elegir equipo para ver su ficha');wrap.append(n('label','Ficha de equipo'),pick);wrap.hidden=true;return {wrap,pick};};
  const general=build(),local=build();score.querySelector('.score-heading')?.after(general.wrap);form.before(local.wrap);
- let current='';
+ let current='',queryOpened=false;
  const choices=l=>l==='lidom'?Object.entries(L).map(([id,name])=>({id,name,code:'',logo:'equipo-lidom-'+id+'.svg'})):(l==='nba'?NBA_TEAMS:SILVER_TEAMS[l]||[]).map(x=>({id:x.id,name:x.displayName,code:x.abbreviation,logo:'https://a.espncdn.com/i/teamlogos/'+l+'/500/'+String(x.abbreviation||'').toLowerCase()+'.png'}));
  function setup(l){
   const show=['nba','mlb','nhl','lidom'].includes(l),target=l==='lidom'?local:general;
   general.wrap.hidden=!show||l==='lidom';local.wrap.hidden=!show||l!=='lidom';if(!show||current===l)return;current=l;
   const rows=choices(l).sort((a,b)=>a.name.localeCompare(b.name,'es'));target.pick.replaceChildren(new Option('Seleccionar equipo',''));for(const t of rows)target.pick.add(new Option(t.name,t.id));
   target.pick.onchange=()=>{const t=rows.find(x=>String(x.id)===target.pick.value);if(t){target.pick.value='';open(l,t);}};
+  if(!queryOpened){const q=new URLSearchParams(location.search),id=q.get('equipo'),sigla=q.get('sigla');if(num(id)){const t=rows.find(x=>String(x.id)===id||sigla&&String(x.code).toUpperCase()===sigla.toUpperCase())||{id,name:q.get('nombre')||'Equipo',code:sigla||''};if(teamId(l,t)){queryOpened=true;open(l,t);}}}
  }
  function sync(){const hash=window.SilverRoute?.hash||'';setup(hash==='#marcadores'?'nba':hash.slice(1));}
  window.addEventListener('silver-route',sync);document.addEventListener('silver-view',sync);sync();

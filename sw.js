@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v33-profiles';
+const CACHE='silver-sport-github-webpush-v34-player-page';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -55,9 +55,10 @@ const shell=[
   "nba-favorites.css?v=20270101",
   "league-favorites.js?v=perfiles-20270102",
   "league-favorites.css?v=20270101",
-  "athlete-profile.js?v=perfiles-20270102",
-  "athlete-profile.css?v=perfiles-20270102",
-  "team-profile.js?v=perfiles-20270102",
+  "jugador.html",
+  "athlete-profile.js?v=pagina-20270102",
+  "athlete-profile.css?v=pagina-20270102",
+  "team-profile.js?v=pagina-20270102",
   "team-profile.css?v=20270101",
   "standings.js?v=perfiles-20270102",
   "ranking.js?v=perfiles-20270102",

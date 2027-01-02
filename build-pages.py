@@ -123,4 +123,7 @@ assert (out/'portafolio.html').read_bytes()==(root/'portafolio.html').read_bytes
 assert (out/'ads.txt').read_bytes()==(root/'ads.txt').read_bytes()
 assert 'static.cloudflareinsights.com/beacon.min.js' in html and 'adsterra-banners.js' in html
 assert 'noindex' not in html
+player_dir=out/'jugador'
+player_dir.mkdir(exist_ok=True)
+shutil.copy2(root/'jugador.html',player_dir/'index.html')
 print(f'{len(paths)} routes generated; advertising, domain, and portfolio preserved.')
