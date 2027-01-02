@@ -1,7 +1,7 @@
 'use strict';
 const BASE=new URL(self.registration.scope).pathname;
 const at=name=>BASE+name;
-const CACHE='silver-sport-github-webpush-v30-destacados';
+const CACHE='silver-sport-github-webpush-v31-ligas';
 const shell=[
   "portafolio-miniatura.webp",
   "",
@@ -25,7 +25,7 @@ const shell=[
   "sportsboard.css?v=rutas-rd20261222",
   "silver.css?v=rutas-rd20261222",
   "court.css?v=51gh",
-  "sports-extra.css?v=rutas-rd20261222",
+  "sports-extra.css?v=ligas-20270101",
   "season-leaders.css?v=61gh",
   "multimedia.css?v=rutas-rd20261222",
   "nba-resumenes.js?v=resumenes-20261221-rd2",
@@ -35,7 +35,7 @@ const shell=[
   "adsterra-banners.css?v=rutas-rd20261222",
   "portafolio-enlace.css?v=2",
   "navigation-refinement.css?v=deportes-20261222-1",
-  "ficha.js?v=destacados-20270101",
+  "ficha.js?v=ligas-20270101",
   "teams.js?v=51gh",
   "feed.js?v=51gh",
   "player-history.js?v=favoritos-20270101",
@@ -45,20 +45,24 @@ const shell=[
   "browser-background.js?v=51gh",
   "portraits.js?v=51gh",
   "ticket.js?v=rutas-rd20261222",
-  "baseball-gameday.js?v=rutas-rd20261222",
-  "matchdesk-v20.js?v=destacados-20270101",
+  "baseball-gameday.js?v=ligas-20270101",
+  "matchdesk-v20.js?v=ligas-20270101",
   "league-teams.js?v=51gh",
   "leagues.js?v=rutas-rd20261222",
   "install-v18.js?v=instalar-rd1",
   "silver.js?v=rutas-rd20261222",
   "nba-favorites.js?v=20270101",
   "nba-favorites.css?v=20270101",
+  "league-favorites.js?v=20270101",
+  "league-favorites.css?v=20270101",
+  "team-profile.js?v=20270101",
+  "team-profile.css?v=20270101",
   "standings.js?v=rutas-rd20261222",
   "ranking.js?v=rutas-rd20261222",
   "pronostico-acierto.js?v=20261219",
   "pages.js?v=seo-20261226",
   "analysis-chat.js?v=rutas-rd20261222",
-  "sports-extra.js?v=rutas-rd20261222",
+  "sports-extra.js?v=ligas-20270101",
   "season-leaders.js?v=posiciones-lidom-rd1",
   "adsterra-banners.js?v=rutas-rd20261222"
 ].map(at);
@@ -99,7 +103,7 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  const incoming=event.notification.data?.route;
- const hash=typeof incoming==='string'&&/^(?:\/|\/silver-sport-web\/)#(mi-boleto|mlb-boleto|nhl-boleto|explorar)$/.test(incoming)?incoming.slice(incoming.indexOf('#')):'#mi-boleto';
+ const hash=typeof incoming==='string'&&/^(?:\/|\/silver-sport-web\/)#(mi-boleto|mlb-boleto|nhl-boleto|explorar|mlb|nhl|lidom)$/.test(incoming)?incoming.slice(incoming.indexOf('#')):'#mi-boleto';
  const target=new URL(at(hash),self.location.origin).href;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});

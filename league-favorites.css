@@ -1,0 +1,5 @@
+.league-favorites{margin:.75rem 0;padding:.85rem;border:1px solid var(--edge,#334155);border-radius:12px}
+.league-favorites summary{cursor:pointer;font-weight:700;color:var(--cyan,#72e7e2);min-height:40px;display:flex;align-items:center}
+.league-favorites .league-fav-body{display:grid;gap:.65rem;padding-top:.65rem}
+.league-favorites .league-fav-body>select{width:100%;max-width:100%;min-height:42px}
+.league-favorites[hidden]{display:none!important}

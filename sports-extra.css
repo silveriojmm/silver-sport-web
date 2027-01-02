@@ -230,3 +230,38 @@
 .bg-box-detail dt{font-weight:730;margin-inline-end:.38rem}
 .bg-box-detail dd{color:#46576a;overflow-wrap:anywhere}
 @media(max-width:660px){.bg-box-sheet{padding-inline:.3rem}.bg-modal .bg-box-table th,.bg-modal .bg-box-table td{padding-inline:.25rem}}
+
+.bg-highlight-panel,.bg-compare-panel{border:1px solid var(--edge,#35506b);border-radius:14px;padding:.8rem;background:var(--card,#101b2b);margin:1rem 0;color:var(--text,#ecf5ff)}
+.bg-highlight-panel h3,.bg-compare-panel h3{margin:0;font-size:1.12rem}
+.bg-highlight-row{display:grid;grid-template-columns:32px 46px minmax(0,1fr);align-items:center;gap:.65rem;padding:.7rem .1rem}
+.bg-highlight-row+.bg-highlight-row{border-top:1px solid var(--edge,#35506b)}
+.bg-highlight-team{display:grid;justify-items:center;gap:.2rem;font-weight:700;font-size:.75rem}
+.bg-highlight-team img{object-fit:contain;max-width:30px}
+.bg-highlight-name{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-bottom:.3rem}
+.bg-highlight-name .bg-player-link{font-size:1rem;font-weight:750;padding:0;min-height:0;overflow-wrap:anywhere}
+.bg-highlight-name .bg-muted{margin:0;font-size:.75rem}
+.bg-highlight-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.2rem;text-align:center;font-variant-numeric:tabular-nums}
+.bg-highlight-stats div{display:grid;gap:.15rem}.bg-highlight-stats strong{font-size:1.05rem}.bg-highlight-stats small{font-size:.68rem;color:var(--muted,#adc2d6)}
+.bg-compare-head{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:.4rem;text-align:center;margin:0 0 .65rem}
+.bg-compare-head .bg-team-mark{display:grid;justify-items:center;gap:.1rem;font-size:.75rem;font-weight:750}.bg-compare-head .bg-team-mark img{width:32px;height:32px;object-fit:contain}
+.bg-compare-row{margin:.6rem 0}.bg-compare-values{display:grid;grid-template-columns:55px minmax(0,1fr) 55px;align-items:center;text-align:center;gap:.3rem;font-size:.84rem}.bg-compare-values strong{font-size:1rem;font-variant-numeric:tabular-nums}
+.bg-compare-bars{display:flex;align-items:center;gap:2px;height:4px;background:#25384a;overflow:hidden;border-radius:8px;margin-top:.25rem}.bg-compare-bars span{display:block;height:100%;min-width:0}.bg-compare-left{background:#56caff}.bg-compare-right{background:#ffcc4b}.bg-compare-no-data{opacity:.4}
+.bg-lineup-grid.bg-lineup-single{grid-template-columns:minmax(0,1fr)}
+@media(max-width:420px){.bg-highlight-panel,.bg-compare-panel{padding:.5rem}.bg-highlight-row{grid-template-columns:25px 38px minmax(0,1fr);gap:.42rem}.bg-highlight-row .bg-player-portrait{width:38px;height:38px}.bg-highlight-team img{width:25px;height:25px}.bg-highlight-name .bg-player-link{font-size:.9rem}.bg-highlight-stats strong{font-size:.91rem}.bg-compare-head{grid-template-columns:48px 1fr 48px}}
+.lidom-card-highlights{display:grid;gap:.22rem;margin:.3rem 0 .45rem}.lidom-card-highlight-row{display:flex;align-items:center;justify-content:space-between;gap:.4rem;text-align:left;font-size:.79rem;flex-wrap:wrap}.lidom-card-highlight-row small{color:var(--muted,#adc2d6);font-variant-numeric:tabular-nums}
+
+#lidom .lidom-date-rail{display:flex;position:relative;gap:.25rem;flex:1;overflow-x:auto;min-width:0;scrollbar-width:thin}
+#lidom .lidom-date-rail[hidden],#lidom .lidom-fav-link[hidden]{display:none}
+#lidom .lidom-rail-active{display:flex;flex-wrap:nowrap;align-items:center;gap:.5rem;width:100%;min-width:0}
+#lidom .lidom-rail-active .score-date-shortcuts{display:none}
+#lidom .lidom-date-rail button{display:grid;align-content:center;gap:.15rem;justify-items:center;flex:1 0 47px;min-width:47px;min-height:48px;padding:.3rem .25rem;border:1px solid transparent;border-bottom:3px solid transparent;border-radius:8px;background:#132134;color:#a8bed2;font-size:.78rem;white-space:nowrap;text-transform:capitalize}
+#lidom .lidom-date-rail button strong{font-size:.82rem}#lidom .lidom-date-rail button small{font-size:.66rem}
+#lidom .lidom-date-rail button[aria-pressed=true]{border-color:#3b6776;border-bottom-color:var(--cyan,#64e6e8);background:#19313f;color:#f4f9ff}
+#lidom .lidom-fav-link{margin:.25rem 0 .4rem;min-height:42px;color:var(--cyan,#72e7e2)}
+#lidom .lidom-results-list{gap:.5rem}
+#lidom .lidom-results-list .extra-card{padding:.65rem .8rem}
+@media(max-width:760px){#lidom .lidom-results-list{grid-template-columns:minmax(0,1fr)}#lidom .lidom-rail-active>label{font-size:0;flex:none}#lidom .lidom-rail-active>label input{width:2.8rem;min-width:0;font-size:0;padding:.4rem}#lidom .lidom-rail-active>label input::-webkit-calendar-picker-indicator{margin:0;padding:.25rem}}
+
+.bg-follow-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.55rem 0}.bg-follow-teams button{font-size:.8rem;padding:.35rem .45rem;min-height:38px}
+
+.bg-broadcast{border:1px solid var(--edge,#35506b);background:var(--card,#101b2b);border-radius:14px;padding:.7rem;margin:1rem 0}.bg-broadcast h3{margin:0 0 .55rem}.bg-broadcast dl{margin:.25rem 0}.bg-broadcast dl div{display:grid;grid-template-columns:75px minmax(0,1fr);gap:.45rem;padding:.3rem 0}.bg-broadcast dt{font-weight:750}.bg-broadcast dd{margin:0;overflow-wrap:anywhere}.bg-broadcast-link{color:#a9e6ff;font-weight:750}.bg-team-profile-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.bg-team-profile-links .bg-btn{min-height:42px}

@@ -38,6 +38,16 @@
   if(!r.ok)throw Error('HTTP '+r.status);return r.json()
  };
  function shift(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+ const lidomRail=element('div','','lidom-date-rail');lidomRail.setAttribute('role','group');lidomRail.setAttribute('aria-label','Días de la jornada LIDOM');lidomRail.hidden=true;
+ const lidomDateForm=by('lidom-date');lidomDateForm.prepend(lidomRail);
+ const lidomFav=element('button','★ Mis favoritos','lidom-fav-link');lidomFav.type='button';lidomFav.hidden=true;lidomFav.onclick=()=>window.SilverLeagueFavorites?.open('lidom');lidomDateForm.after(lidomFav);
+ const lidomWeek=new Intl.DateTimeFormat('es-DO',{timeZone:zone,weekday:'short'}),lidomMonth=new Intl.DateTimeFormat('es-DO',{timeZone:zone,day:'numeric',month:'short'});let railStamp='';
+ function syncLidomRail(){
+  const show=active('lidom'),stamp=day.value+'|'+today();lidomRail.hidden=!show;lidomFav.hidden=!show;lidomDateForm.classList.toggle('lidom-rail-active',show);games.classList.toggle('lidom-results-list',show);
+  if(!show||railStamp===stamp||!validDate(day.value))return;railStamp=stamp;lidomRail.replaceChildren();
+  for(let offset=-3;offset<=3;offset++){const d=shift(day.value,offset),dt=new Date(d+'T12:00:00Z'),b=element('button');b.type='button';b.setAttribute('aria-pressed',String(d===day.value));b.setAttribute('aria-label',d);b.append(element('strong',d===today()?'Hoy':lidomWeek.format(dt).replace('.','')),element('small',lidomMonth.format(dt)));b.onclick=()=>{day.value=d;selectLidomDate()};lidomRail.append(b);}
+  requestAnimationFrame(()=>{const b=lidomRail.querySelector('[aria-pressed="true"]');if(b)lidomRail.scrollLeft=Math.max(0,b.offsetLeft-lidomRail.offsetLeft-lidomRail.clientWidth/2+b.offsetWidth/2);});
+ }
  let lidomSeq=0,lastDay=null,live=false,newsSeq=0;
  const positionCache=new Map(),newsCache=new Map(),newsFlight=new Map();
  const lidomTeams={667:'Águilas Cibaeñas',668:'Toros del Este',669:'Estrellas Orientales',670:'Gigantes del Cibao',671:'Leones del Escogido',672:'Tigres del Licey'};
@@ -107,6 +117,18 @@
   }
   return info;
  }
+ const lidomHighlightCache=new Map();
+ function cardHighlights(g,main){
+  if(g.status?.abstractGameState!=='Final'||!Number.isInteger(g.gamePk))return;
+  const key=g.gamePk;let task=lidomHighlightCache.get(key);if(!task){task=json('https://statsapi.mlb.com/api/v1/game/'+key+'/boxscore').catch(()=>{lidomHighlightCache.delete(key);return null;});lidomHighlightCache.set(key,task);if(lidomHighlightCache.size>50)lidomHighlightCache.delete(lidomHighlightCache.keys().next().value);}
+  task.then(data=>{if(!data||!main.isConnected||main.querySelector('.lidom-card-highlights'))return;
+   const holder=element('span','','lidom-card-highlights');const count=v=>Number.isInteger(v)&&v>=0;
+   for(const side of ['away','home']){const team=data.teams?.[side];if(team?.team?.id!==g.teams?.[side]?.team?.id)continue;
+    const bats=Object.values(team.players??{}).filter(p=>p.person?.fullName&&p.stats?.batting?.plateAppearances>0&&['hits','homeRuns','rbi','runs','totalBases'].every(k=>count(p.stats.batting[k]))&&(p.stats.batting.totalBases+p.stats.batting.rbi+p.stats.batting.runs)>0).sort((a,b)=>{const x=a.stats.batting,y=b.stats.batting;return (y.totalBases+y.rbi+y.runs)-(x.totalBases+x.rbi+x.runs)||y.hits-x.hits||a.person.id-b.person.id;});
+    const p=bats[0];if(!p)continue;const v=p.stats.batting,row=element('span','','lidom-card-highlight-row');row.append(element('strong',p.person.fullName),element('small',v.hits+' H · '+v.homeRuns+' HR · '+v.rbi+' CI'));holder.append(row);
+   }if(holder.children.length)main.insertBefore(holder,main.querySelector('.lidom-game-open-label'));
+  });
+ }
  function gameCard(g,expanded=false){
   const box=element('article','','extra-card'),state=g.status?.abstractGameState,detail=g.status?.detailedState??'',date=new Date(g.gameDate);
   const cancelled=/postpon|cancel|suspend|delay/i.test(detail);
@@ -127,6 +149,7 @@
   if(g.venue?.name)main.append(element('span',g.venue.name,'extra-meta'));
   main.append(element('span','Ver ficha completa ›','lidom-game-open-label'));
   box.append(main);
+  if(!cancelled&&state==='Final'&&active('lidom'))cardHighlights(g,main);
   if(!cancelled)box.append(lidomGameDetails(g,expanded));
   if(!cancelled&&state==='Final'){
    const recap=window.SilverGameRecap?.('lidom',g.officialDate||g.gameDate,g.teams?.home?.team?.id,g.teams?.away?.team?.id);
@@ -180,7 +203,7 @@
  setInterval(()=>standings(),60000);
  document.addEventListener('visibilitychange',()=>standings());
  async function loadLidom(poll=false){
-  const d=day.value;if(!validDate(d))return;
+  const d=day.value;syncLidomRail();if(!validDate(d))return;
   const seq=++lidomSeq,status=by('lidom-status');
   if(!poll||d!==lastDay){games.replaceChildren();status.textContent='Cargando juegos…';live=false;}
   lastDay=d;if(active('lidom'))standings();
@@ -449,7 +472,7 @@
   const view=lidomView();
   if(view&&view!==previousLidomView)defaultLidomDate();
   previousLidomView=view;
-  if(view)loadLidom();
+  syncLidomRail();if(view)loadLidom();
   const selected=SilverRoute.hash.match(/^#noticias-(nba|mlb|nhl|lidom)$/)?.[1];
   if(selected)league.value=selected;
   if(active('noticias')||selected)loadNews();

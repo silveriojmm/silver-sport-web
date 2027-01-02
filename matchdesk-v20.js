@@ -28,12 +28,13 @@
  const dateGroup=id('scoreInput').closest('.score-date-group');dateGroup.insertBefore(dateRail,dateGroup.firstChild);
  const weekDay=new Intl.DateTimeFormat('es-DO',{timeZone:tz,weekday:'short'});
  const monthDay=new Intl.DateTimeFormat('es-DO',{timeZone:tz,month:'short',day:'numeric'});
- const compactNBA=()=>league==='nba'&&!isHome();
+ const compactNBA=()=>['nba','mlb','nhl'].includes(league)&&!isHome();
+ favLink.onclick=e=>{if(league!=='nba'){e.preventDefault();e.stopPropagation();window.SilverLeagueFavorites?.open(league);}};
  let railStamp='';
  function displayDateRail(){
   const show=compactNBA();
   dateRail.hidden=!show;favLink.hidden=!show;dateGroup.classList.toggle('nba-date-group',show);grid.classList.toggle('nba-results-list',show);
-  const nextStamp=show?day+'|'+today():'';
+  const nextStamp=show?league+'|'+day+'|'+today():'';
   if(!show||railStamp===nextStamp)return;
   railStamp=nextStamp;
   dateRail.replaceChildren();
@@ -48,35 +49,36 @@
  }
  const highlightCache=new Map(),highlightPending=new Set(),highlightQueue=[];
  let highlightWorkers=0;
+ const highlightProvider=l=>({nba:window.SilverNBAHighlights,nhl:window.SilverNHLHighlights,mlb:window.SilverMLBHighlights})[l];
  function highlightRows(e){
-  return compactNBA()&&phase(e)==='final'?highlightCache.get(String(e.id))?.rows||[]:[];
+  return compactNBA()&&phase(e)==='final'?highlightCache.get(league+':'+e.id)?.rows||[]:[];
  }
  function fillFinalHighlights(list){
-  if(!compactNBA()||!window.SilverNBAHighlights)return;
+  if(!compactNBA()||!highlightProvider(league))return;
   for(const e of list){
    if(phase(e)!=='final')continue;
-   const id=String(e.id),cached=highlightCache.get(id);
-   if(highlightPending.has(id)||cached?.expires>Date.now())continue;
-   highlightPending.add(id);highlightQueue.push(id);
+   const eventId=String(e.id),key=league+':'+eventId,cached=highlightCache.get(key);
+   if(highlightPending.has(key)||cached?.expires>Date.now())continue;
+   highlightPending.add(key);highlightQueue.push({eventId,key,l:league});
   }
   drainHighlights();
  }
  function drainHighlights(){
   while(highlightWorkers<2&&highlightQueue.length){
-   const eventId=highlightQueue.shift();highlightWorkers++;
+   const {eventId,key,l}=highlightQueue.shift();highlightWorkers++;
    (async()=>{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
     try{
-     const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+eventId,{credentials:'omit',signal:controller.signal});
+     const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+api[l]+'/summary?event='+eventId,{credentials:'omit',signal:controller.signal});
      if(!response.ok)throw Error('Summary unavailable');
      const data=await response.json(),competition=data.header?.competitions?.[0],st=competition?.status?.type;
      if(String(competition?.id)!==eventId||!(st?.completed||st?.state==='post'))throw Error('Waiting for final summary');
-     const rows=window.SilverNBAHighlights(data).map(h=>({team:h.team?.abbreviation||'',name:h.athlete.shortName||h.athlete.displayName,values:h.values.slice(0,3)}));
+     const rows=(highlightProvider(l)?.(data)||[]).map(h=>({team:h.team?.abbreviation||'',name:h.athlete.shortName||h.athlete.displayName,values:h.values.slice(0,3),labels:(h.labels||['PTS','REB','AST']).slice(0,3)}));
      if(!rows.length)throw Error('No player stats');
-     highlightCache.set(eventId,{rows,expires:Date.now()+6*60*60*1000});
-     if(compactNBA()&&events.some(e=>String(e.id)===eventId))render();
-    }catch{highlightCache.set(eventId,{rows:[],expires:Date.now()+3*60*1000});}
-    finally{clearTimeout(timeout);highlightPending.delete(eventId);highlightWorkers--;if(highlightCache.size>100)highlightCache.delete(highlightCache.keys().next().value);drainHighlights();}
+     highlightCache.set(key,{rows,expires:Date.now()+6*60*60*1000});
+     if(league===l&&compactNBA()&&events.some(e=>String(e.id)===eventId))render();
+    }catch{highlightCache.set(key,{rows:[],expires:Date.now()+3*60*1000});}
+    finally{clearTimeout(timeout);highlightPending.delete(key);highlightWorkers--;if(highlightCache.size>100)highlightCache.delete(highlightCache.keys().next().value);drainHighlights();}
    })();
   }
  }
@@ -145,12 +147,12 @@
   try{const data=JSON.parse(localStorage.getItem('ss-fav')||'[]');teamFav=new Set(Array.isArray(data)?data.map(String):[])}catch{}
  }
  readFav();
- const followed=e=>league==='nba'&&clubs(e).some(x=>teamFav.has(String(x.team?.id)));
+ const followed=e=>clubs(e).some(x=>league==='nba'?teamFav.has(String(x.team?.id)):window.SilverLeagueFavorites?.isTeam(league,x.team?.id,x.team?.abbreviation)===true);
  const isFav=e=>selected.has(key(e))||followed(e);
  function toggle(e){
   const k=key(e);
   if(followed(e)){
-   SilverRoute.go('explorar');id('extra')?.firstElementChild?.click();return;
+   if(league==='nba'){SilverRoute.go('explorar');id('extra')?.firstElementChild?.click();}else window.SilverLeagueFavorites?.open(league);return;
   }else if(selected.has(k))selected.delete(k);else selected.add(k);
   try{localStorage.setItem('ss-games',JSON.stringify([...selected].slice(-150)))}catch{}
   render();
@@ -212,7 +214,7 @@
    const block=el('div',null,'desk-final-highlights');block.setAttribute('aria-label','Destacados del partido');
    for(const team of t){
     const h=highlights.find(x=>x.team===team.team?.abbreviation);if(!h)continue;
-    block.append(el('span',h.name+' ('+h.team+'): '+h.values.map((v,i)=>(v??'–')+' '+['PTS','REB','AST'][i]).join(' · ')));
+    block.append(el('span',h.name+' ('+h.team+'): '+h.values.map((v,i)=>(v??'–')+' '+(h.labels||['PTS','REB','AST'])[i]).join(' · ')));
    }
    if(block.children.length)k.body.append(block);
   }
